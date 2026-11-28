@@ -137,11 +137,11 @@
         ]
       },
       "locked": {
-        "lastModified": 1795836577,
-        "narHash": "sha256-otgvR+EzQ6EIXT9/m0zq9ef9E4RZFENslOARVwyBwoo=",
+        "lastModified": 1795838695,
+        "narHash": "sha256-sEo3Te3QeMZq8dw7Pm0h3LQkpGhzb9vtx+SjjyK8XZ4=",
         "owner": "Konakonai",
         "repo": "lanner",
-        "rev": "54ffe271c678666c423967f041ce57c5c989b3e1",
+        "rev": "eeebbe2c7eb9e0a65dd3c505cad67eff06ba0e5f",
         "type": "github"
       },
       "original": {
