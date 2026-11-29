@@ -97,11 +97,29 @@ python3Packages.buildPythonApplication {
   nativeBuildInputs = [ installShellFiles ];
 
   # Updates come through `update-pins`, not `pip install --upgrade`.
+  # `colab ssh` builds OpenSSH's ProxyCommand with `sys.executable -m colab_cli.cli`,
+  # but on NixOS `sys.executable` is the bare interpreter without the wrapper's
+  # `sys.path`, causing `ModuleNotFoundError: No module named 'colab_cli'`.
   postPatch = ''
     substituteInPlace src/colab_cli/auto_update.py \
       --replace-fail \
         'return f"pip install --upgrade {PYPI_PACKAGE_NAME}"' \
         'return "update-pins" if "/nix/store/" in sys.executable else f"pip install --upgrade {PYPI_PACKAGE_NAME}"'
+    substituteInPlace src/colab_cli/commands/ssh.py \
+      --replace-fail \
+        'argv = [sys.executable, "-m", "colab_cli.cli"]' \
+        "argv = [\"$out/bin/colab\"]"
+    substituteInPlace tests/test_ssh.py \
+      --replace-fail 'assert argv[:7] == [' 'assert argv[:5] == [' \
+      --replace-fail $'sys.executable,\n        "-m",\n        "colab_cli.cli",' "\"$out/bin/colab\"," \
+      --replace-fail 'assert argv[7:] ==' 'assert argv[5:] ==' \
+      --replace-fail \
+        '*[sys.executable, "-m", "colab_cli.cli", *global_args, "ssh"]' \
+        "*[\"$out/bin/colab\", *global_args, \"ssh\"]"
+    substituteInPlace tests/test_ssh_cmd.py \
+      --replace-fail \
+        'proxy = [sys.executable, "-m", "colab_cli.cli", "ssh", "--proxy-mode"]' \
+        "proxy = [\"$out/bin/colab\", \"ssh\", \"--proxy-mode\"]"
   '';
 
   # `colab ssh` invokes `ssh` and `ssh-keygen`.
