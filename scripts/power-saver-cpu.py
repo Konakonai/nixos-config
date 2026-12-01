@@ -105,8 +105,15 @@ def apply(
         raise
 
 
+def profile_on_power_change(was_on_battery, on_battery, profile):
+    """Step down from performance to balanced when unplugging AC."""
+    if was_on_battery is False and on_battery and profile == "performance":
+        return "balanced"
+    return None
+
+
 async def main():
-    from dbus_next import BusType, Message, MessageType
+    from dbus_next import BusType, Message, MessageType, Variant
     from dbus_next.aio import MessageBus
 
     bus = await MessageBus(bus_type=BusType.SYSTEM).connect()
@@ -156,12 +163,33 @@ async def main():
         )
         return reply.body[0].value
 
+    async def set_profile(profile):
+        await call(
+            Message(
+                destination=PPD,
+                path=SERVICES[PPD],
+                interface="org.freedesktop.DBus.Properties",
+                member="Set",
+                signature="ssv",
+                body=[PPD, "ActiveProfile", Variant("s", profile)],
+            )
+        )
+
     async def reconcile():
+        was_on_battery = None
         changed.set()
         while True:
             await changed.wait()
             changed.clear()
-            apply(await get(UPOWER, "OnBattery"), await get(PPD, "ActiveProfile"))
+            on_battery = await get(UPOWER, "OnBattery")
+            profile = await get(PPD, "ActiveProfile")
+            next_profile = profile_on_power_change(was_on_battery, on_battery, profile)
+            was_on_battery = on_battery
+            if next_profile is not None:
+                await set_profile(next_profile)
+                profile = next_profile
+                print(f"Switched profile to {profile} on battery", flush=True)
+            apply(on_battery, profile)
 
     tasks = [asyncio.create_task(reconcile()), asyncio.create_task(bus.wait_for_disconnect())]
     done, pending = await asyncio.wait(tasks, return_when=asyncio.FIRST_COMPLETED)

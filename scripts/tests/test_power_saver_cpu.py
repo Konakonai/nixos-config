@@ -90,6 +90,19 @@ class CpuPolicyTest(unittest.TestCase):
         self.assertEqual(self.turbo.read_text().strip(), "0")
         self.assertEqual(self.pcie_aspm.read_text().strip(), "default")
 
+    def test_unplug_steps_down_performance_to_balanced(self):
+        self.assertEqual(
+            cpu_policy.profile_on_power_change(False, True, "performance"),
+            "balanced",
+        )
+        self.assertIsNone(cpu_policy.profile_on_power_change(False, True, "balanced"))
+        self.assertIsNone(cpu_policy.profile_on_power_change(False, True, "power-saver"))
+        # Manual override to performance while already on battery is respected.
+        self.assertIsNone(cpu_policy.profile_on_power_change(True, True, "performance"))
+        # Startup snapshot or plugging in leaves the current profile untouched.
+        self.assertIsNone(cpu_policy.profile_on_power_change(None, True, "performance"))
+        self.assertIsNone(cpu_policy.profile_on_power_change(True, False, "balanced"))
+
 
 if __name__ == "__main__":
     unittest.main()

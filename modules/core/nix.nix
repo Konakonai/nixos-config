@@ -62,5 +62,8 @@ in
   };
 
   nix.optimise.automatic = true;
+  # Defer heavy store GC and hardlink optimisation until on mains power.
+  systemd.services.nix-gc.unitConfig.ConditionACPower = true;
+  systemd.services.nix-optimise.unitConfig.ConditionACPower = true;
   nixpkgs.config.allowUnfree = true;
 }
