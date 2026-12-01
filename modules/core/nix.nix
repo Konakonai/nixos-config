@@ -21,8 +21,8 @@ in
     ];
 
     substituters = [
-      "https://mirrors.ustc.edu.cn/nix-channels/store"
       "https://mirror.sjtu.edu.cn/nix-channels/store"
+      "https://mirrors.ustc.edu.cn/nix-channels/store"
       "https://cache.nixos.org"
       "https://niri.cachix.org"
       "https://noctalia.cachix.org"
@@ -40,6 +40,9 @@ in
     # Fail fast on hung mirrors/streams instead of blocking 300s per path.
     connect-timeout = 10;
     stalled-download-timeout = 30;
+    # Cap concurrent substituter HTTP connections (default 25) so mirrors like
+    # USTC don't drop TLS handshakes and streams don't starve on cellular links.
+    http-connections = 8;
   };
 
   # Fixed-output `fetchurl` builders read NIX_CURL_FLAGS from nix-daemon's
