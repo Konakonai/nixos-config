@@ -22,12 +22,11 @@ let
     withNvdec = false;
     withNvenc = false;
   };
-  # The decoders (webcam, mirroring) are dlopen()ed, not linked. Upstream's
-  # flake adds them to the RUNPATH in preFixup, but fixup's patchelf
-  # --shrink-rpath then drops them as unused, so the webcam fails with "no
-  # native Linux video decoder". Re-add them after fixup, on the real binary
-  # behind the Qt wrapper, and build against the same ffmpeg. The RUNPATH
-  # part can go once upstream PR thtbee/nectarlink#512 is in.
+  # Upstream's flake now runs its own postFixup (PR thtbee/nectarlink#512) that
+  # appends upstream's CUDA-enabled ffmpeg_8 to RUNPATH. Replace both ffmpeg in
+  # buildInputs and postFixup wholesale so our no-CUDA ffmpeg is the only one
+  # in RUNPATH (appending left upstream's ffmpeg_8 first, waking the dGPU via
+  # CUDA on every start and pinning it in D0 on battery).
   #
   # Layer-shell patch: upstream creates IslandWindow, ShelfWindow, and
   # LaserOverlay as ordinary xdg_toplevel windows on Wayland, so tiling
@@ -40,18 +39,24 @@ let
       (old: {
         patches = (old.patches or [ ]) ++ [ ../../patches/nectarlink-wayland-layer-shell.patch ];
         nativeBuildInputs = old.nativeBuildInputs ++ [ pkgs.patchelf ];
-        buildInputs = (map (p: if p == pkgs.ffmpeg then ffmpeg else p) old.buildInputs) ++ [
-          pkgs.kdePackages.layer-shell-qt
-        ];
-        postFixup = (old.postFixup or "") + ''
-          patchelf --add-rpath ${
+        buildInputs =
+          (map (p: if lib.hasPrefix "ffmpeg" (p.pname or "") then ffmpeg else p) old.buildInputs)
+          ++ [
+            pkgs.kdePackages.layer-shell-qt
+          ];
+        postFixup = ''
+          patchelf --add-rpath "${
             lib.makeLibraryPath [
+              pkgs.libGL
+              pkgs.vulkan-loader
+              pkgs.libx11
+              pkgs.libxkbcommon
+              pkgs.libxtst
               ffmpeg
               pkgs.openh264
               pkgs.lame
-              pkgs.libxtst
             ]
-          } $out/bin/.nectarlink-desktop-wrapped
+          }" $out/bin/.nectarlink-desktop-wrapped
         '';
       });
 

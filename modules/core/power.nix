@@ -135,6 +135,15 @@ in
 
   powerManagement.powertop.enable = false;
 
+  boot.kernel.sysctl = {
+    # Disable the NMI hard-lockup detector: frees a hardware PMU counter and
+    # removes periodic NMI interrupts across all 20 CPUs.
+    "kernel.nmi_watchdog" = 0;
+    # Stretch periodic dirty-page writeback from 5 s to 15 s to reduce idle
+    # NVMe wakeups on battery.
+    "vm.dirty_writeback_centisecs" = 1500;
+  };
+
   environment.systemPackages = [ thermalProfile ];
 
   services.udev.extraRules = ''
@@ -158,7 +167,7 @@ in
   '';
 
   systemd.services.power-saver-cpu = {
-    description = "Apply turbo and PCIe policy on battery in power-saver mode";
+    description = "Step down performance on AC unplug and apply power-saver CPU/PCIe policy on battery";
     # power-profiles-daemon orders itself after multi-user.target, so being
     # wanted by (and thus before) multi-user.target formed a cycle and systemd
     # dropped this unit at boot. Follow ppd onto graphical.target instead.
