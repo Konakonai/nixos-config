@@ -37,12 +37,14 @@ in
       "https://mirrors.ustc.edu.cn/nix-channels/store"
       "https://mirrors.tuna.tsinghua.edu.cn/nix-channels/store"
       "https://cache.nixos.org"
+      "https://nononix.cachix.org"
       "https://niri-epireyn.cachix.org"
       "https://noctalia.cachix.org"
     ];
 
     trusted-public-keys = lib.mkForce [
       "cache.nixos.org-1:6NCHdD59X431o0gWypbMrAURkbJ16ZPMQFGspcDShjY="
+      "nononix.cachix.org-1:1G+uCNOaqSof+ti6QJgDgdqdtku32gtX4HFur5YqSJc="
       "niri-epireyn.cachix.org-1:tlVyFN7CtsDT+ZcLPS+ekFWeT1X6X4OqvWqbBMyIzFA="
       "noctalia.cachix.org-1:pCOR47nnMEo5thcxNDtzWpOxNFQsBRglJzxWPp3dkU4="
     ];
