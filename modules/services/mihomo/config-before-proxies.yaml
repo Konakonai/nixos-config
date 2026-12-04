@@ -3,8 +3,6 @@ socks-port: 0
 redir-port: 0
 tproxy-port: 0
 mixed-port: 7890
-# `authentication` and the controller `secret` live in the encrypted proxies
-# fragment. Local clients on the mixed port stay unauthenticated.
 skip-auth-prefixes:
 - 127.0.0.0/8
 - ::1/128
@@ -15,9 +13,6 @@ unified-delay: true
 log-level: info
 ipv6: true
 external-controller: 127.0.0.1:9090
-# Only the bundled metacubexd UI (same origin) may call the API from a browser.
-# A wildcard origin plus allow-private-network let any web page drive the
-# controller through the browser's private-network access path.
 external-controller-cors:
   allow-origins:
   - http://127.0.0.1:9090

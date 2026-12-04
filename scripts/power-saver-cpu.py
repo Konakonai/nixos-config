@@ -1,5 +1,3 @@
-"""Own and restore the turbo and PCIe overrides used by battery power-saver mode."""
-
 import asyncio
 import json
 from pathlib import Path
@@ -30,9 +28,6 @@ def selected_choice(path):
 
 
 def write_pcie_aspm(path, value):
-    # Firmware can lock the ASPM policy, and the write then fails with EPERM.
-    # That must not undo the turbo override or keep restore() from finishing:
-    # an exception there left previous.json behind and the service restarting.
     try:
         write(path, value)
     except OSError as error:
@@ -40,8 +35,6 @@ def write_pcie_aspm(path, value):
 
 
 def match_rules():
-    # Scoped to the two services. An unfiltered PropertiesChanged match woke
-    # this process for every property change on the system bus.
     rules = []
     for name, path in SERVICES.items():
         rules.append(
@@ -92,9 +85,6 @@ def apply(
         temporary.write_text(json.dumps(previous, sort_keys=True) + "\n")
         temporary.replace(saved)
 
-    # No frequency cap: battery history showed the 1.8 GHz limit saved nothing
-    # at idle, where the draw is set by package idle depth, while it slowed
-    # every burst. Turbo stays off because it caps the cost of sustained load.
     try:
         write(turbo, 1)
         if pcie_aspm.exists():
@@ -106,7 +96,6 @@ def apply(
 
 
 def profile_on_power_change(was_on_battery, on_battery, profile):
-    """Step down from performance to balanced when unplugging AC."""
     if was_on_battery is False and on_battery and profile == "performance":
         return "balanced"
     return None

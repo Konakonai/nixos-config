@@ -1,19 +1,3 @@
-# Subscription nodes come from the `glados` proxy-provider in the encrypted
-# fragment and are picked by the provider's `<region>-<tag>-<n>` names, the
-# same scheme the subscription's own groups are built on, so plan changes
-# that re-address nodes need no edit here:
-#   Fixed          static exit IP per region (US, TW, JP)
-#   Fast/Balancer  cross-region clusters (no geo tag, exit country varies)
-#   <Region>-Balancer  per-region balancer clusters (US, TW, JP)
-#   Download       normal-rate bulk download nodes (replaced US-X1)
-#   X<n>           n-times traffic billing: X1 is the normal rate; the
-#                  JP/SG-Express-X5 nodes are only offered to Google and
-#                  Anna's Archive (JP only)
-# A filter that stops matching after an upstream rename leaves its group
-# with only COMPATIBLE, which dials DIRECT; check the group list in the
-# dashboard after the subscription changes its node names.
-# `filter` only applies to `use:` members; the static `proxies:` entries
-# (groups, the self-hosted JP-Azure / IN-NexIP nodes, DIRECT) always come first.
 proxy-groups:
 - name: Default Proxy
   type: select
@@ -49,10 +33,6 @@ proxy-groups:
   use:
   - glados
   filter: ^TW-Fixed-
-# One group for every Google-account domain: Google binds session tokens to
-# the client IP, so splitting accounts.google.com and the Gemini/Antigravity
-# APIs across exits fails with "<ip> != <ip>". US first because Antigravity
-# needs a US exit; the JP and TW exits now geolocate correctly for Gemini.
 - name: Google
   type: select
   proxies:
@@ -63,7 +43,6 @@ proxy-groups:
   use:
   - glados
   filter: -Fixed-|^(JP|SG)-Express-X5-
-# The subscription no longer tags Netflix-unlock nodes.
 - name: Streaming
   type: select
   proxies:
@@ -72,10 +51,6 @@ proxy-groups:
   use:
   - glados
   filter: -Fixed-|-Balancer-|^Balancer-
-# Deezer's search API answers with empty results from exits outside its
-# markets (TW, HK, CN, and DIRECT all return nothing); album lookups work
-# anywhere. The US/JP exits get full search results, which beets needs when
-# a download carries no UPC.
 - name: Deezer
   type: select
   proxies:
@@ -84,12 +59,6 @@ proxy-groups:
   use:
   - glados
   filter: ^(US|JP)-Fixed-
-# DDoS-Guard sends every Anna's Archive search through its JS check, and
-# rejects that check (the /mark/ POST returns 503, then the manual captcha)
-# from every Fixed/Fast/Balancer/X1 exit; tested 2026-10-30 with a fresh
-# browser per exit. The JP-Express-X5 exits are AWS Tokyo addresses and pass.
-# check.ddos-guard.net does not need to share the exit, so it stays on the
-# MATCH rule. Only page loads go here; file downloads use partner domains.
 - name: Anna's Archive
   type: select
   proxies:
@@ -148,9 +117,6 @@ proxy-groups:
   use:
   - glados
   filter: ^US-(Balancer|Fixed)-
-# Probe over HTTPS: unified-delay sends two requests, and nodes that hijack
-# plain HTTP fail the second HEAD ("failed to get the second response"),
-# marking a working node dead.
 - name: Auto-GLaDOS
   type: url-test
   hidden: true
@@ -159,9 +125,6 @@ proxy-groups:
   filter: ^(Fast|Balancer)-
   url: https://www.gstatic.com/generate_204
   tolerance: 100
-# Auto keeps all normal traffic on GLaDOS (zero Azure bandwidth spent while
-# the subscription works), and falls back to self-hosted JP-Azure automatically
-# if every GLaDOS node goes down at once (also keeping 8.8.8.8#Auto DNS alive).
 - name: Auto
   type: fallback
   hidden: true
@@ -178,11 +141,6 @@ proxy-groups:
   filter: ^(Balancer|Download)-|-(Balancer|Fixed)-
   url: https://www.gstatic.com/generate_204
   tolerance: 100
-# A group's `url` on provider nodes is only registered as an extra URL on the
-# provider's health check; interval, timeout and lazy come from the provider,
-# so these groups set no interval. Keep a separate provider for fixed-IP
-# groups so its own check probes Google over TLS every 120s: some shared exits
-# answer plain HTTP but reset TLS to Google.
 - name: US Fixed IP
   type: fallback
   hidden: true
@@ -219,7 +177,6 @@ proxy-groups:
   filter: ^JP-Express-X5-
   url: https://www.gstatic.com/generate_204
   tolerance: 100
-# Download-Auto prefers normal-rate US nodes (US-Balancer) before Auto.
 - name: Download-Auto
   type: fallback
   hidden: true
@@ -228,11 +185,6 @@ proxy-groups:
   - Auto
   url: https://www.gstatic.com/generate_204
   interval: 180
-# Subscription pulls prefer Default Proxy when healthy, then fall back to
-# self-hosted JP-Azure, DIRECT, and IN-NexIP-Sticky if every provider node
-# breaks at once (e.g. a bad upstream push causing all nodes to EOF). Probe
-# the subscription host itself so DIRECT is marked alive from China; lazy
-# keeps probes quiet between the 12-hour provider refreshes.
 - name: Subscription
   type: fallback
   hidden: true
@@ -244,8 +196,6 @@ proxy-groups:
   url: https://update.glados-config.com/
   interval: 180
   lazy: true
-# Same ad blocking as the phone's Box config; switch to DIRECT in the
-# dashboard when a site breaks.
 - name: Ad Block
   type: select
   proxies:
@@ -261,12 +211,7 @@ dns:
   ipv6-timeout: 100
   use-hosts: true
   use-system-hosts: true
-  # Foreign lookups follow proxy rules / #Default Proxy. CN policy stays DIRECT.
   respect-rules: true
-  # Nameservers are queried in parallel. The second rides Auto so DNS
-  # survives a Default Proxy selection that dials DIRECT: on 2026-10-23 a
-  # node rename emptied the selected TW Fixed IP, both resolvers timed out
-  # direct, and every foreign lookup failed.
   nameserver:
   - "https://1.1.1.1/dns-query#Default Proxy"
   - "https://8.8.8.8/dns-query#Auto"
@@ -300,26 +245,15 @@ dns:
     "geosite:private":
       - system://
       - 223.5.5.5
-    # Must stay ahead of geosite:cn: split-horizon campus intranet hosts
-    # (e.g. bysj.cumt.edu.cn) only exist on campus DHCP DNS (202.119.203.4)
-    # and return NXDOMAIN from public resolvers. Use system:// alone so a
-    # parallel 223.5.5.5 NXDOMAIN cannot win the race; /etc/resolv.conf
-    # already falls back to public DNS off-campus.
     "+.cumt.edu.cn":
       - system://
     "geosite:cn":
       - https://223.5.5.5/dns-query
       - 223.5.5.5
       - 114.114.114.114
-    # Bootstrap subscription refreshes when every proxy node is broken:
-    # nameserver goes through Default Proxy/Auto, so DIRECT fallback needs
-    # direct DoH (plain UDP/53 can be hijacked by fake-ip hotspots).
     "update.glados-config.com":
       - https://223.5.5.5/dns-query
       - https://1.12.12.12/dns-query
-    # Captive portal probes must resolve via the local DHCP DNS before portal
-    # auth (proxied DoH cannot connect yet). Keep them out of fake-ip-filter:
-    # sniffer is off, so TUN only matches the DOMAIN DIRECT rules via fake-ip.
     "firefox-portal-detection.com":
       - system://
       - 223.5.5.5
@@ -332,9 +266,6 @@ dns:
     "captive.apple.com":
       - system://
       - 223.5.5.5
-  # DoH by IP: some upstreams (e.g. a phone hotspot running its own fake-ip
-  # proxy) hijack plain UDP/53 and hand back 198.18.x for node domains, so the
-  # nodes get double-proxied and dials time out.
   proxy-server-nameserver:
   - https://223.5.5.5/dns-query
   - https://1.12.12.12/dns-query
@@ -354,10 +285,6 @@ tun:
   file-descriptor: 0
   recvmsgx: true
   route-address: []
-  # Bypass TUN for the CUMT Dr.COM portal so it uses the kernel main table
-  # directly even while auto-detect-interface transitions across Wi-Fi/LTE.
-  # Do not exclude all of 10.0.0.0/8: DHCP DNS servers on 10.x networks
-  # (e.g. phone hotspots) must still hit TUN dns-hijack.
   route-exclude-address:
   - 10.2.5.251/32
 profile:
@@ -380,21 +307,10 @@ rule-providers:
     interval: 86400
     proxy: Default Proxy
 rules:
-# Ad lists come first so they win over the Google/CN routing below, as on
-# the phone.
-# Exceptions go above them. Sponsored Taobao search results link through
-# this click redirect; geosite:category-ads-all rejects it, so those item
-# pages never open.
 - DOMAIN,click.mz.simba.taobao.com,DIRECT
 - RULE-SET,awavenue-ads,Ad Block
 - GEOSITE,category-ads-all,Ad Block
-# Antigravity 2.34.0's language_server has a runaway Clearcut telemetry upload
-# loop against play.googleapis.com/log (measured ~18-19 MiB in 7 min, ~5x the
-# LLM API traffic). Route through Ad Block (REJECT by default, toggleable to
-# DIRECT in the dashboard) until upstream fixes the bug.
 - DOMAIN,play.googleapis.com,Ad Block
-# CN STUN servers (bilibili/miwifi/qq) are otherwise DIRECT and reflect the
-# real WAN IP into WebRTC srflx candidates.
 - DOMAIN-KEYWORD,stun,Default Proxy
 - DST-PORT,3478,Default Proxy
 - DST-PORT,19302,Default Proxy
@@ -415,9 +331,6 @@ rules:
 - DOMAIN-KEYWORD,localhost,DIRECT
 - DOMAIN-SUFFIX,test-01-cn.gladns.com,DIRECT
 - DOMAIN-SUFFIX,test-01-cn.gladns.net,DIRECT
-# Captive portal probes must dial DIRECT over plain HTTP so campus/hotel
-# gateways can intercept and 302-redirect them before auth (and stay ahead of
-# GEOSITE,apple / GEOSITE,mozilla).
 - DOMAIN,firefox-portal-detection.com,DIRECT
 - DOMAIN,detectportal.firefox.com,DIRECT
 - DOMAIN,nmcheck.gnome.org,DIRECT
@@ -470,7 +383,6 @@ rules:
 - DOMAIN-KEYWORD,ipleak,Default Proxy
 - DOMAIN-KEYWORD,ipcheck,Default Proxy
 - DOMAIN-KEYWORD,checkip,Default Proxy
-# Pinned: keep these ahead of the GEOSITE categories that would otherwise reroute them.
 - DOMAIN-SUFFIX,apple.com.cn,Apple
 - DOMAIN-SUFFIX,files.oaiusercontent.com,Download
 - DOMAIN-SUFFIX,googleapis.cn,Google
@@ -478,13 +390,8 @@ rules:
 - DOMAIN-SUFFIX,az764295.vo.msecnd.net,Express
 - DOMAIN-SUFFIX,csgo.wmsj.cn,Steam
 - DOMAIN-SUFFIX,msecnd.net,Default Proxy
-# GEOSITE,mozilla lists crates.io, which would send cargo and Nix crate
-# fetches through Express; its balancer nodes reset TLS to crates.io's CDN.
 - DOMAIN-SUFFIX,crates.io,Developer
-# Chinese domains stay direct even when a service category lists them.
 - DOMAIN-SUFFIX,cn,DIRECT
-# GitHub Release assets, source tarballs, and LFS objects should use Download
-# rather than Developer's fixed-IP coding nodes.
 - DOMAIN-SUFFIX,release-assets.githubusercontent.com,Download
 - DOMAIN-SUFFIX,objects.githubusercontent.com,Download
 - DOMAIN-SUFFIX,codeload.github.com,Download
@@ -532,7 +439,6 @@ rules:
 - DOMAIN-SUFFIX,ollama.com,Download
 - DOMAIN-SUFFIX,lmstudio.ai,Download
 - DOMAIN-SUFFIX,ai.com,Research + AI
-# Google account domains share one exit; see the Google group.
 - GEOSITE,google-gemini,Google
 - GEOSITE,anthropic,Research + AI
 - DOMAIN-SUFFIX,chat.google.com,Google
@@ -631,7 +537,6 @@ rules:
 - GEOSITE,disney,Streaming
 - DOMAIN-SUFFIX,deezer.com,Deezer
 - DOMAIN-SUFFIX,dzcdn.net,Deezer
-# Mirrors rotate between TLDs (.gl, .pk, .gd, ...).
 - DOMAIN-KEYWORD,annas-archive,Anna's Archive
 - GEOSITE,spotify,Streaming
 - GEOSITE,twitch,Streaming
@@ -750,8 +655,6 @@ rules:
 - DOMAIN-KEYWORD,steamcontent,Steam
 - DOMAIN-KEYWORD,steampowered,Steam
 - DOMAIN-KEYWORD,steamcommunity,Steam
-# Nix binary caches, channel tarballs, and Snap artifacts would otherwise fall
-# into GEOSITE,fastly (Default Proxy) or MATCH, stalling large rebuild downloads.
 - DOMAIN-SUFFIX,cache.nixos.org,Download
 - DOMAIN-SUFFIX,channels.nixos.org,Download
 - DOMAIN-SUFFIX,releases.nixos.org,Download

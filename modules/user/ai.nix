@@ -17,12 +17,6 @@ let
     wlroots-bridge
     ;
 
-  # Display 2 for claude-desktop-extra's "Computer Use on a background
-  # display": Claude clicks and types there through the bundled bridge without
-  # touching the user's cursor or focus. Headless, so it needs no window on the
-  # real desktop; pixman, so it never wakes the dGPU (which must stay asleep on
-  # battery). Pick its wayland-N socket on the setup page (Settings -> Extra ->
-  # Community Features); sway takes the lowest free number, so normally wayland-2.
   cuState = ''"$XDG_RUNTIME_DIR/claude-cu"'';
   claude-cu-desk = pkgs.writeShellApplication {
     name = "claude-cu-desk";
@@ -55,8 +49,6 @@ let
     '';
   };
 
-  # Start a program on display 2 from a shell (Claude's own open_application
-  # already targets it).
   claude-cu-run = pkgs.writeShellApplication {
     name = "claude-cu-run";
     text = ''
@@ -75,8 +67,6 @@ let
 
   claude-desktop =
     (inputs.claude-desktop.packages.${pkgs.stdenv.hostPlatform.system}.claude-desktop.override {
-      # Upstream v2.2553.x is built against Electron 44; nixpkgs' default
-      # `electron` alias lags behind, so pin the major the bundle expects.
       electron = pkgs.electron_44;
     }).overrideAttrs
       (oldAttrs: {
@@ -84,20 +74,12 @@ let
           wrapProgram $out/bin/claude-desktop \
             --set CHROME_DEVEL_SANDBOX "$out/lib/claude-desktop/chrome-sandbox"
 
-          # The bundled node-pty binding links libstdc++, but Electron itself
-          # ships a static libc++, so nothing in the process provides it and
-          # the pty-host worker dies with a misleading "Cannot find module
-          # pty.node" (the built-in terminal shows "Failed to spawn shell").
-          # Give the binding its own RPATH instead of leaking LD_LIBRARY_PATH
-          # into every shell and MCP server the app spawns.
           pty=$out/lib/claude-desktop/resources/app.asar.unpacked/node_modules/node-pty/prebuilds/linux-x64/pty.node
           chmod u+w "$pty"
           patchelf --add-rpath ${lib.makeLibraryPath [ pkgs.stdenv.cc.cc.lib ]} "$pty"
         '';
       });
 
-  # Isolated headless Sway session helper so agents can drive GUI apps via
-  # wlroots-bridge without stealing the host Niri pointer or window focus.
   swaySandbox = pkgs.writeShellApplication {
     name = "sway-sandbox";
     runtimeInputs = [
@@ -174,12 +156,7 @@ let
   ];
 in
 {
-  # System-side support for Codex Desktop.
   programs.nix-ld.enable = true;
-  # Codex runs with sandbox_mode = "danger-full-access", so its cached generic
-  # Linux runtimes bypass the bwrap adapter that codex-desktop-linux uses to
-  # inject libraries and load through the system nix-ld instead. The primary
-  # runtime's headless LibreOffice needs these on top of the nix-ld defaults.
   programs.nix-ld.libraries = with pkgs; [
     fontconfig
     freetype
@@ -188,10 +165,6 @@ in
     nss
   ];
 
-  # Codex Linux Computer Use needs a keyboard backend. Niri exports no
-  # org.gnome.Mutter.RemoteDesktop, so the RemoteDesktop portal always refuses
-  # CreateSession and /dev/uinput alone only gives the backend a pointer.
-  # The module exports YDOTOOL_SOCKET, which the backend reads.
   programs.ydotool.enable = true;
   users.users.${hostProfile.user.userName}.extraGroups = [ "ydotool" ];
 
@@ -223,21 +196,14 @@ in
     };
 
     home.file = {
-      # Claude Code auto-loads a plugin from any folder under ~/.claude/skills that
-      # holds a .claude-plugin/plugin.json, in the CLI and in the desktop app's Code
-      # tab alike. The folder is linked whole, not file by file (`recursive`): the
-      # engine resolves each hook module's real path and refuses one that lands
-      # outside the plugin folder, which per-file store links always do.
       ".claude/skills/token-band".source = "${inputs.lilya-tools}/claude-token-band";
 
-      # Frontend design skill from google-gemini/demolab.
       ".claude/skills/gemini-frontend-design".source = frontendDesignSkill;
       ".gemini/config/skills/gemini-frontend-design" = {
         source = frontendDesignSkill;
         recursive = true;
       };
 
-      # Colab operator skill
       ".gemini/config/skills/colab-operator" = {
         source = "${google-colab-cli}/share/google-colab-cli/skills/colab-operator";
         recursive = true;
@@ -245,13 +211,10 @@ in
       ".pi/agent/skills/colab-operator".source =
         "${google-colab-cli}/share/google-colab-cli/skills/colab-operator";
 
-      # Pi auto-discovers global packages from ~/.pi/agent/extensions/*/package.json
-      # and skills from ~/.pi/agent/skills/*/, keeping settings.json mutable.
       ".pi/agent/extensions/computer-use-linux".source = cuPackageDir;
       ".pi/agent/skills/computer-use-linux".source = cuSkillsDir;
       ".pi/agent/skills/wlroots-bridge/SKILL.md".text = wlrootsBridgeSkill;
 
-      # Antigravity auto-discovers plugins from ~/.gemini/config/plugins/<name>/.
       ".gemini/config/plugins/computer-use-linux/plugin.json".text = builtins.toJSON {
         name = "computer-use-linux";
         displayName = "Computer Use Linux";

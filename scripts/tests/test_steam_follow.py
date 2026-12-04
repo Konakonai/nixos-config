@@ -33,7 +33,6 @@ class SteamFollowTests(unittest.TestCase):
             {"WindowsChanged": {"windows": [window(1, game_id), window(2, "other")]}},
             {"WindowOpenedOrChanged": {"window": window(3, "")}},
             {"WindowOpenedOrChanged": {"window": window(3, game_id)}},
-            # Moving it back manually must not trigger a second placement.
             {"WindowOpenedOrChanged": {"window": window(3, game_id)}},
             {"WindowOpenedOrChanged": {"window": window(4, game_id, 2)}},
         ]

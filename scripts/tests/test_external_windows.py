@@ -1,5 +1,3 @@
-"""Fail closed when the external Windows launcher cannot confirm disk or guest state."""
-
 from pathlib import Path
 import os
 import shutil

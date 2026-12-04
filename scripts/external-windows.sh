@@ -1,5 +1,3 @@
-# Start the external Windows libvirt domain after confirming disk and guest state.
-# Commands are resolved from PATH so tests can inject fakes.
 set -euo pipefail
 
 domain=${EXTERNAL_WINDOWS_DOMAIN:?}
@@ -61,7 +59,6 @@ if [[ -n "$mounted" ]]; then
   fail "A Windows disk partition is still mounted. The VM was not started."
 fi
 
-# Probe again immediately before start: udisks can remount after the previous check.
 require_disk_state
 if [[ -n "$mounted" ]]; then
   fail "A Windows disk partition is still mounted. The VM was not started."

@@ -6,7 +6,6 @@
 
 {
   antigravity = pkgs.callPackage ./antigravity.nix { };
-  # Wrap instead of overrideAttrs so pkgs.celluloid stays binary-cached.
   celluloid-gl = pkgs.symlinkJoin {
     name = "${pkgs.celluloid.name}-gl";
     paths = [ pkgs.celluloid ];
@@ -35,11 +34,6 @@
     name = "${pkgs.localsend.name}-no-csd";
     paths = [ pkgs.localsend ];
     nativeBuildInputs = [ pkgs.makeWrapper ];
-    # niri does not draw server-side decorations, while KWin does. Keep the
-    # Flutter CSD workaround scoped to niri so Plasma can provide its title bar.
-    # The upstream wrapper sets LD_LIBRARY_PATH to the Flutter plugin dir,
-    # which is searched before RUNPATH, so libflutter_linux_gtk.so cannot
-    # find libz.so.1 and the app exits on launch.
     postBuild = ''
       rm "$out/bin/localsend_app"
       makeWrapper ${lib.getExe pkgs.localsend} "$out/bin/localsend_app" \
@@ -49,10 +43,6 @@
     meta = pkgs.localsend.meta;
   };
   minecraft-launcher = pkgs.callPackage ./minecraft-launcher.nix { };
-  # Nix 2.35's `nix flake metadata --json` reports the local flake's /nix/store
-  # path without materializing it on disk, causing `nix-instantiate` to fail
-  # with ENOENT. Prefetch `.` first so the store path exists. Drop once
-  # upstream nix-update or Nix fixes this.
   nix-update = pkgs.nix-update.overridePythonAttrs (previous: {
     postPatch = (previous.postPatch or "") + ''
       substituteInPlace nix_update/options.py \

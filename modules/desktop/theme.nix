@@ -50,9 +50,6 @@ in
     size = lilyaTheme.cursorSize;
   };
 
-  # Desktop-independent variables only; home.pointerCursor sets XCURSOR_THEME
-  # and XCURSOR_SIZE. The Qt platform theme and decoration choices belong to
-  # the niri session (modules/desktop/niri/default.nix); Plasma supplies its own.
   home.sessionVariables = {
     GTK_USE_PORTAL = "1";
     GTK2_RC_FILES = "${config.home.homeDirectory}/.gtkrc-2.0";
@@ -126,8 +123,6 @@ in
     };
   };
 
-  # QT_QPA_PLATFORMTHEME=qt6ct is set only inside the niri session; the qt6ct
-  # platform-theme plugin itself comes from the system package set.
   home.packages = [
     pkgs.klassy
   ];

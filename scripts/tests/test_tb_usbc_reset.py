@@ -1,5 +1,3 @@
-"""Thunderbolt USB-C recovery skips live devices and bounces idle TB xHCI ports."""
-
 from pathlib import Path
 import os
 import subprocess
@@ -82,7 +80,6 @@ class TbUsbcResetTest(unittest.TestCase):
         self.assertEqual(result.returncode, 0, result.stderr)
         self.assertEqual((self.ucsi / "unbind").read_text(), "")
         self.assertIn("skip reload", result.stderr)
-        # The idle ports are still bounced.
         self.assertIn("done", result.stderr)
 
     def test_reloads_ucsi_again_after_the_cooldown(self):

@@ -1,5 +1,3 @@
-"""Split DNS must send foreign lookups through Default Proxy."""
-
 from pathlib import Path
 import unittest
 
@@ -35,7 +33,6 @@ class DnsLeakPreventionTest(unittest.TestCase):
         self.assertIn("https://223.5.5.5/dns-query", servers)
         for server in servers:
             self.assertIsInstance(server, str)
-            # Plain UDP/53 can be hijacked by an upstream fake-ip gateway.
             self.assertTrue(server.startswith("https://"), server)
             self.assertNotIn("1.1.1.1", server)
 

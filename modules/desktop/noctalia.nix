@@ -14,9 +14,6 @@ let
     sansFont = lilyaTheme.fonts.sans;
     windowRadius = builtins.toString (builtins.floor lilyaTheme.radius.windows);
   };
-  # Keep this path stable because Noctalia's seed-once config refers to it.
-  # The hook only updates Noctalia's standalone color scheme; Plasma owns
-  # kdeglobals so changes made in System Settings survive future activations.
   darklyColorSchemeHook = pkgs.writeShellApplication {
     name = "noctalia-darkly-kde-colors";
     runtimeInputs = [
@@ -26,18 +23,11 @@ let
     ];
     text = builtins.readFile ../../scripts/noctalia-darkly-kde-colors.sh;
   };
-  # Nix owns only the default layer (~/.config/noctalia/config.toml). Noctalia
-  # keeps GUI changes as deltas in ~/.local/state/noctalia/settings.toml, which
-  # always wins and is never touched by activation, so appearance changes made
-  # in the GUI survive rebuilds. `config-drift noctalia` shows those deltas
-  # when they are worth promoting into this file.
   noctaliaSettings = {
     theme.mode = "light";
     theme.source = "custom";
     theme.custom_palette = paletteName;
     theme.templates.enable_builtin_templates = true;
-    # kitty.conf ends with `include themes/noctalia.conf`, so the palette chosen
-    # in the GUI reaches the terminal without the template editing kitty.conf.
     theme.templates.builtin_ids = [
       "btop"
       "gtk3"
@@ -95,14 +85,8 @@ let
       scale = 1.0;
       shadow = false;
       auto_hide = false;
-      # Reserve space so windows maximized to edges stop below the bar; niri
-      # struts do not apply to them (see layout in niri/core.nix).
       reserve_space = true;
       capsule = false;
-      # The bar is transparent (`background_opacity = 0.0`) with an open center;
-      # restrict its Wayland input region to actual widgets so floating islands
-      # (e.g. SPlayer-Next Dynamic Island) sitting in that gap remain clickable
-      # and draggable instead of being blocked by the bar's Layer::Top surface.
       dead_zone.click_through = true;
       start = [
         "launcher"
@@ -128,8 +112,6 @@ let
       background_opacity = 1.0;
       offset_x = 18;
       offset_y = 12;
-      # Mirrored phone notifications already chime on the phone; with the
-      # earbuds connected to both devices, a second chime here doubles every one.
       filter.nectarlink = {
         match = "nectarlink";
         play_sound = false;
@@ -151,7 +133,6 @@ let
 
     dock = {
       background_opacity = 0.0;
-      # Same reason as bar.main.reserve_space.
       reserve_space = true;
     };
 
@@ -170,10 +151,6 @@ let
       refresh_interval = 2;
     };
 
-    # Attached panels inherit bar.main.background_opacity (0.0), which leaves
-    # this one fully transparent. Name and password stay in the GUI layer.
-    # autostart (added upstream 2026-10-21, default true) brings the hotspot up
-    # on every shell start, which takes wlp0s20f3 off the Wi-Fi network.
     plugin_settings."cleboost/hotspot" = {
       autostart = false;
       panel_placement = "floating";
@@ -181,8 +158,6 @@ let
       panel_open_near_click = false;
     };
 
-    # Spotify's AppIndicator reports Passive while its window exists, so the
-    # default hide_passive only flashes the icon at startup.
     widget.tray.hide_passive = false;
 
     widget.mihomo-control = {
@@ -243,8 +218,6 @@ in
     "noctalia/templates/heroic.css".source = heroicNoctaliaTemplate;
   };
 
-  # The local drop-in takes precedence over Noctalia's auto-updated community
-  # copy, preserving our layout and hidden-group patches across plugin updates.
   xdg.dataFile."noctalia/plugins/mihomo-control".source = pkgs.lilya.noctalia-mihomo-control;
 
   programs.noctalia = {

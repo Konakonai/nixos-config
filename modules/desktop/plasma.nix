@@ -6,7 +6,6 @@
 }:
 
 {
-  # A desktop service lets KGlobalAccel own Meta+Return without wrapping Kitty.
   xdg.dataFile."applications/lilya-kitty-shortcut.desktop".text = ''
     [Desktop Entry]
     Name=Kitty
@@ -22,7 +21,6 @@
   programs.plasma = {
     enable = true;
 
-    # Keep the existing suspend workaround until resume is tested separately.
     powerdevil = {
       AC = {
         autoSuspend.action = "nothing";
@@ -34,7 +32,6 @@
       };
     };
 
-    # 1. 浅色桌面外观体系
     workspace = {
       lookAndFeel = "org.kde.breeze.desktop";
       theme = "default";
@@ -46,7 +43,6 @@
       };
     };
 
-    # 2. 统一字体管理
     fonts = {
       general = {
         family = lilyaTheme.fonts.sans;
@@ -74,7 +70,6 @@
       };
     };
 
-    # 3. 现代化底部浮动面板布局
     panels = [
       {
         location = "bottom";
@@ -110,12 +105,10 @@
       }
     ];
 
-    # 4. 窗口管理器与特效（关闭背景模糊）
     kwin = {
       effects.blur.enable = false;
     };
 
-    # 5. 全局快捷键
     shortcuts = {
       kwin = {
         "Overview" = [
@@ -135,9 +128,7 @@
       };
     };
 
-    # 6. 底层与 Klassy 现代微质感配置
     configFile = {
-      # 标准现代窗口控制按钮（放置于右侧）
       "kwinrc" = {
         "org.kde.kdecoration2" = {
           "BorderSize" = "None";
@@ -149,7 +140,6 @@
         };
       };
 
-      # Klassy 现代圆角与实色标题栏
       "klassy/klassyrc" = {
         "Button" = {
           "ButtonIconStyle" = "StyleKlassy";
@@ -204,8 +194,6 @@
     };
   };
 
-  # Desktop entries and KDE service metadata change on most rebuilds; refresh
-  # the shared cache once per activation.
   home.activation.refreshKServiceCache = lib.hm.dag.entryAfter [ "writeBoundary" ] ''
     ${pkgs.kdePackages.kservice}/bin/kbuildsycoca6 --noincremental >/dev/null
   '';

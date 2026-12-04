@@ -155,9 +155,6 @@ in
     };
   };
 
-  # Prepend the patched Fcitx plugin dir. Do not mkForce the whole
-  # QT_PLUGIN_PATH: NixOS already adds the unpatched fcitx5-with-addons path,
-  # and other modules/wrappers still need their own plugin entries.
   environment.variables.QT_PLUGIN_PATH = lib.mkBefore [
     "${fcitx5Package}/${pkgs.qt6.qtbase.qtPluginPrefix}"
   ];
@@ -171,6 +168,5 @@ in
     xdg.dataFile."fcitx5/themes/catppuccin-lavender-light".source =
       "${catppuccinLavenderLightTheme}/share/fcitx5/themes/catppuccin-lavender-light";
 
-    # The rime tray icon comes from the icon theme; see pkgs/colloid-icon-theme.nix.
   };
 }

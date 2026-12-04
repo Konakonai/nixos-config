@@ -18,8 +18,6 @@ stdenvNoCC.mkDerivation {
 
   sourceRoot = "source/mihomo-control";
 
-  # Keep local card layout tweaks, hide internal (`hidden: true`) Mihomo groups,
-  # and avoid Noctalia warning logs (color token & reserved setting key).
   patches = [ ../patches/noctalia-mihomo-control.patch ];
 
   dontBuild = true;

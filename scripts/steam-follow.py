@@ -1,5 +1,3 @@
-"""Steam launch option: steam-follow %command% (Niri only)."""
-
 import json
 import os
 import signal
@@ -41,13 +39,11 @@ def watch(stream, existing, app_id, output):
             for window in windows:
                 if window["id"] in handled or window.get("app_id") != app_id:
                     continue
-                # A late app-id update must still be recognized. Handle each new
-                # game window only once, so manual moves are never undone.
                 handled.add(window["id"])
                 workspaces = niri("workspaces")
                 outputs = {ws["id"]: ws["output"] for ws in workspaces}
                 if output not in outputs.values():
-                    continue  # Monitor disconnected during launch.
+                    continue
                 if outputs.get(window.get("workspace_id")) == output:
                     continue
                 subprocess.run([

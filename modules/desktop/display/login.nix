@@ -49,8 +49,6 @@ let
     export NIRI_CONFIG="''${XDG_CONFIG_HOME:-$HOME/.config}/niri/config.kdl"
     exec ${niriSession} "$@"
   '';
-  # niri-flake registers its own niri.desktop; this session wraps niri-session
-  # with the GPU probe, so it replaces that entry instead of sitting beside it.
   niriLoginSession =
     let
       desktopFile = pkgs.writeText "niri.desktop" ''
@@ -68,7 +66,6 @@ let
       ln -s ${desktopFile} "$out/share/wayland-sessions/niri.desktop"
     '';
 
-  # The stock Plasma Wayland session, without the X11 entry the package also ships.
   plasmaWaylandSession =
     pkgs.runCommand "plasma-wayland-session" { passthru.providedSessions = [ "plasma" ]; }
       ''
@@ -83,8 +80,6 @@ in
     package = niriPackage;
   };
 
-  # Noctalia owns the authentication prompt in Niri; two agents cannot
-  # register for the same session.
   systemd.user.services.niri-flake-polkit.enable = false;
 
   services.desktopManager.plasma6.enable = true;
@@ -95,20 +90,12 @@ in
     overrideStrategy = "asDropin";
     text = ''
       [Service]
-      # "-": a failed probe leaves the previous gpu.kdl in place, which is
-      # better than refusing to start the session.
       ExecStartPre=-${lib.getExe niriGpuProbe}
     '';
   };
 
   services.greetd.enable = false;
 
-  # pam_kwallet5 starts `ksecretd --pam-login` inside the login session scope,
-  # and nothing stops it on logout. Every closed session then lingers as
-  # "closing", keeping user@.service alive, so group changes never reach niri
-  # even after re-login. Niri uses gnome-keyring for Secret Service; KDE apps
-  # still reach ksecretd through D-Bus activation, at the cost of Plasma no
-  # longer auto-unlocking the wallet at login.
   security.pam.services.login.kwallet.enable = lib.mkForce false;
   security.pam.services.kde.kwallet.enable = lib.mkForce false;
 

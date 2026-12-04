@@ -53,8 +53,6 @@ let
 in
 {
   xdg.desktopEntries = {
-    # The system vim package ships upstream launcher entries. vim is only used
-    # from a shell, and gvim.desktop points at a GUI this build does not have.
     vim = {
       name = "Vim";
       exec = "vim %F";

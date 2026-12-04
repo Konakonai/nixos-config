@@ -13,7 +13,6 @@ cleanup() {
 }
 trap cleanup EXIT
 
-# Run Flatpak updates in parallel with flake updates to cut wall-clock time.
 if [ "${SKIP_FLATPAK:-0}" != "1" ] && command -v flatpak >/dev/null 2>&1; then
   flatpak update --user --noninteractive >"$tmpdir/flatpak.log" 2>&1 &
   flatpak_pid="$!"
@@ -21,8 +20,6 @@ fi
 
 nix flake update
 
-# Evaluate all pinned package versions in one fast invocation (packages.x86_64-linux
-# is decoupled from nixosConfigurations.nixos).
 current_versions="$(
   nix eval --json --apply 'p: {
     "wiiu-downloader" = p.wiiu-downloader.version;
@@ -34,7 +31,7 @@ current_versions="$(
   }' '.#packages.x86_64-linux'
 )"
 
-probe_version() { # <pkg> <url> <jq-filter>
+probe_version() {
   local pkg="$1" url="$2" filter="$3"
   local out
   if out="$(curl -fsSL --connect-timeout 10 --max-time 20 "$url" | jq -er "$filter" 2>/dev/null)"; then
@@ -42,7 +39,6 @@ probe_version() { # <pkg> <url> <jq-filter>
   fi
 }
 
-# Probe upstream versions concurrently so unchanged packages skip nix-update.
 probe_version wiiu-downloader \
   "https://api.github.com/repos/Xpl0itU/WiiUDownloader/releases/latest" \
   '.tag_name | ltrimstr("v")' &
@@ -68,7 +64,7 @@ for pid in $probe_pids; do
   wait "$pid" || true
 done
 
-maybe_nix_update() { # <pkg>
+maybe_nix_update() {
   local pkg="$1" cur upstream
   cur="$(jq -er --arg k "$pkg" '.[$k]' <<<"$current_versions")"
   upstream="$(cat "$tmpdir/ver-$pkg" 2>/dev/null || true)"
@@ -83,10 +79,7 @@ for pkg in wiiu-downloader genryumin gemini-api google-colab-cli opencli; do
   maybe_nix_update "$pkg"
 done
 
-# Antigravity embeds a build ID in the URL, which nix-update cannot derive
-# from the version: rewrite it first, then let nix-update set the version
-# and refetch the hash.
-bump_with_id() { # <attr> <id binding> <version> <id>
+bump_with_id() {
   if [ -z "$3" ] || [ -z "$4" ]; then
     echo "$1: unexpected updater response" >&2
     return 1

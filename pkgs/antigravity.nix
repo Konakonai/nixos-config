@@ -10,8 +10,6 @@
 let
   pname = "antigravity";
   version = "2.38.0";
-  # The build ID in the URL comes from the release list (update-pins rewrites it):
-  #   curl -fsSL https://antigravity-hub-auto-updater-974169037036.us-central1.run.app/releases
   buildId = "4725664708952064";
 
   src = fetchurl {
@@ -90,11 +88,6 @@ stdenv.mkDerivation {
   installPhase = ''
     runHook preInstall
 
-    # The loading overlay follows the window's 'resize' event, but on Wayland
-    # Electron emits it before getContentSize() reports the size niri
-    # configured, so the overlay stays at the initial 1400x900. The content
-    # view's 'bounds-changed' fires after the new size is applied.
-    # Checked on 2.30.0 / Electron 44.
     asar extract resources/app.asar app
     substituteInPlace app/dist/loadingOverlay.js \
       --replace-fail "const [width, height] = win.getContentSize();" \
@@ -104,15 +97,9 @@ stdenv.mkDerivation {
       --replace-fail "win.off?.('resize', updateBounds);" \
                      "win.contentView.off('bounds-changed', updateBounds);"
 
-    # Antigravity already provides a draggable app title bar. Disable
-    # Electron's native overlay so it does not add a mismatched control block.
     substituteInPlace app/dist/utils.js \
       --replace-fail "titleBarOverlay: isMacOS()" "titleBarOverlay: true"
 
-    # Closing the last window quits the app (and drops the tray icon) unless
-    # app_storage.json has runInBackground = "true"; the default is macOS-only.
-    # The key went missing from our storage around 2.29, so make the default
-    # keep running in the tray. An explicit toggle in Settings still wins.
     substituteInPlace app/dist/services/settingsService.js \
       --replace-fail "[SettingKey.RUN_IN_BACKGROUND, process.platform === 'darwin']" \
                      "[SettingKey.RUN_IN_BACKGROUND, true]"
@@ -126,8 +113,6 @@ stdenv.mkDerivation {
     mkdir -p "$out/opt/antigravity" "$out/bin"
     cp -r . "$out/opt/antigravity"
 
-    # ANGLE loads this copy by absolute path; the NixOS-patched loader finds
-    # ICDs under /run/opengl-driver, the bundled one does not.
     rm -f "$out/opt/antigravity/libvulkan.so.1"
     ln -s "${lib.getLib pkgs.vulkan-loader}/lib/libvulkan.so.1" "$out/opt/antigravity/libvulkan.so.1"
 
@@ -140,8 +125,6 @@ stdenv.mkDerivation {
     gappsWrapperArgs+=(
       --set GTK_USE_PORTAL 1
       --set CHROME_DEVEL_SANDBOX "$out/opt/antigravity/chrome-sandbox"
-      # Antigravity 2.33+ requires explicit opt-in for the loopback CDP bridge
-      # (127.0.0.1 ephemeral port) used by UI plugins such as Obsidian Prism.
       --add-flags "--remote-debugging-port=0"
     )
   '';

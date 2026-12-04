@@ -1,5 +1,3 @@
-"""Canonicalize JSON or JSONC without treating comments as a parse failure."""
-
 from pathlib import Path
 import json
 import sys
@@ -11,8 +9,6 @@ def strip_jsonc(text):
     n = len(text)
     in_str = False
     escape = False
-    # Index in out of a comma that only whitespace (or dropped comments) has
-    # followed so far; removed if a closing bracket comes next.
     comma = None
     while i < n:
         char = text[i]

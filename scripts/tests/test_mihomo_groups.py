@@ -1,5 +1,3 @@
-"""Policy groups pick subscription nodes by tag, never by hard-coded name."""
-
 from pathlib import Path
 import re
 import unittest
@@ -13,7 +11,6 @@ AFTER = ROOT / "modules/services/mihomo/config-after-proxies.yaml"
 PROVIDER = "glados"
 FIXED_IP_PROVIDER = "glados-fixed-ip"
 BUILTINS = {"DIRECT", "REJECT"}
-# Self-hosted nodes defined statically in the encrypted fragment.
 STATIC_NODES = {"JP-Azure", "IN-NexIP-Sticky", "IN-NexIP-Rotating"}
 
 
@@ -64,8 +61,6 @@ class ProxyGroupTest(unittest.TestCase):
         self.assertEqual(self.by_name["Auto-GLaDOS"]["type"], "url-test")
 
     def test_google_account_domains_share_one_exit(self):
-        # Google binds session tokens to the client IP ("<ip> != <ip>").
-        # Anonymous bulk downloads may still take a download group.
         downloads = {"storage.googleapis.com"}
         rules = yaml.safe_load(AFTER.read_text())["rules"]
         for rule in rules:

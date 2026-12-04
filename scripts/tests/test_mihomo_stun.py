@@ -1,5 +1,3 @@
-"""STUN/WebRTC must not match CN DIRECT rules first."""
-
 from pathlib import Path
 import unittest
 
@@ -18,7 +16,6 @@ class StunProxyOrderTest(unittest.TestCase):
         cls.fake_ip_filter = config["dns"]["fake-ip-filter"]
 
     def position(self, prefix):
-        # Prefix, not equality: a rule may carry options such as no-resolve.
         for index, rule in enumerate(self.rules):
             if rule.startswith(prefix):
                 return index
@@ -32,8 +29,6 @@ class StunProxyOrderTest(unittest.TestCase):
             self.assertLess(port, self.position(direct))
 
     def test_ip_check_sites_precede_cn_direct(self):
-        # Chinese IP-echo sites are listed in geosite:cn; they must still go
-        # through the proxy so the real WAN address is not revealed.
         geosite_cn = self.position("GEOSITE,cn,DIRECT")
         for site in ("ip138.com", "ipip.net", "cip.cc", "myip.la"):
             self.assertLess(self.position(f"DOMAIN-SUFFIX,{site},Default Proxy"), geosite_cn)

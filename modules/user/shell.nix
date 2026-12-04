@@ -15,7 +15,6 @@ let
       '';
 in
 {
-  # Fish & Bash shells
   programs.fish = {
     enable = true;
 
@@ -26,8 +25,6 @@ in
     };
   };
 
-  # Skip building Home Manager's man-db cache on every package change (fish
-  # still loads native and package-shipped completions directly).
   programs.man.generateCaches = false;
 
   programs.bash = {
@@ -45,7 +42,6 @@ in
     nix-direnv.enable = true;
   };
 
-  # Git
   programs.git = {
     enable = true;
 
@@ -61,7 +57,6 @@ in
     };
   };
 
-  # Starship prompt
   programs.starship = {
     enable = true;
 
@@ -128,7 +123,6 @@ in
     };
   };
 
-  # Kitty terminal
   programs.kitty = {
     enable = true;
 
@@ -142,7 +136,6 @@ in
       enable_audio_bell = false;
       linux_display_server = "wayland";
 
-      # Keep terminal content fully opaque and independent of the wallpaper.
       background_opacity = "1.0";
       window_padding_width = 16;
 
@@ -165,19 +158,12 @@ in
       open_url_with = "zen-beta";
     };
 
-    # Colors come only from Noctalia's kitty template: it is included last, so
-    # any palette set in `settings` above would be overridden anyway.
     extraConfig = ''
       envinclude KITTY_CONF_*
       include themes/noctalia.conf
     '';
   };
 
-  # Fastfetch
-  # Omit `logo.height` with kitty-direct: setting both columns and rows lets
-  # Kitty stretch the PNG across non-square terminal cells instead of preserving
-  # the hexagon's 2:sqrt(3) aspect ratio. Keeping width=26 and compact lines
-  # also prevents wrapping inside niri's default half-screen column.
   xdg.configFile."fastfetch/config.jsonc".text = builtins.toJSON {
     "$schema" = "https://github.com/fastfetch-cli/fastfetch/raw/master/doc/json_schema.json";
 

@@ -1,6 +1,3 @@
-# Concatenate Mihomo fragments and publish atomically.
-# Do not run mihomo -t here: cold boot has no geodata/network, and a failed
-# check would take down the daemon via Requires=mihomo-config.service.
 set -euo pipefail
 
 before=${1:?}

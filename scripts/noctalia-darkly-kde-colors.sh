@@ -1,5 +1,3 @@
-# Patch Noctalia's standalone KDE color scheme from the generated qt6ct palette.
-# Plasma's kdeglobals is owned by System Settings and is not written here.
 set -eu
 
 config_home="${XDG_CONFIG_HOME:-$HOME/.config}"
