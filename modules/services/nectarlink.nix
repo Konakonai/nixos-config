@@ -39,9 +39,14 @@ let
       (old: {
         patches = (old.patches or [ ]) ++ [ ../../patches/nectarlink-wayland-layer-shell.patch ];
         nativeBuildInputs = old.nativeBuildInputs ++ [ pkgs.patchelf ];
+        # nixpkgs' cargoUseSystemLibs hook now sets AWS_LC_SYS_USE_SYSTEM=1 and
+        # LIBSQLITE3_SYS_USE_PKG_CONFIG=1, while upstream's flake.nix does not
+        # yet list aws-lc or sqlite in buildInputs.
         buildInputs =
           (map (p: if lib.hasPrefix "ffmpeg" (p.pname or "") then ffmpeg else p) old.buildInputs)
           ++ [
+            pkgs.aws-lc
+            pkgs.sqlite
             pkgs.kdePackages.layer-shell-qt
           ];
         postFixup = ''
