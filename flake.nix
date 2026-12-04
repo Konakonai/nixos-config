@@ -115,12 +115,39 @@
         }
       );
 
-      legacyPackages.x86_64-linux.prefetchTargets = [
-        packages.x86_64-linux.antigravity
-        packages.x86_64-linux.codex-desktop
-        packages.x86_64-linux.wiiu-downloader
-        inputs.claude-desktop.packages.x86_64-linux.claude-desktop
-      ];
+      legacyPackages.x86_64-linux = {
+        prefetchTargets = [
+          packages.x86_64-linux.antigravity
+          packages.x86_64-linux.codex-desktop
+          packages.x86_64-linux.wiiu-downloader
+          inputs.claude-desktop.packages.x86_64-linux.claude-desktop
+        ];
+
+        ciPrebuild =
+          let
+            sysCfg = nixosConfigurations.nixos.config;
+            hmPkgs = sysCfg.home-manager.users.${hostProfile.user.userName}.home.packages;
+            byPrefix = prefix: nixpkgs.lib.filter (p: nixpkgs.lib.hasPrefix prefix (p.name or "")) hmPkgs;
+            targets = nixpkgs.lib.flatten [
+              (byPrefix "antigravity-")
+              (byPrefix "claude-desktop-")
+              (byPrefix "codex-desktop-")
+              (byPrefix "computer-use-linux-")
+              (byPrefix "gemini-api-")
+              (byPrefix "google-colab-cli-")
+              (byPrefix "lanner-")
+              (byPrefix "nectarlink-")
+              (byPrefix "opencli-")
+              (byPrefix "pi-")
+              (byPrefix "wiiu-downloader-")
+              (byPrefix "wlroots-bridge-")
+              sysCfg.i18n.inputMethod.package
+            ];
+          in
+          nixosConfigurations.nixos.pkgs.writeText "ci-prebuild-manifest" (
+            nixpkgs.lib.concatMapStringsSep "\n" toString targets
+          );
+      };
 
       formatter.x86_64-linux = localPkgs.nixfmt-tree;
 
