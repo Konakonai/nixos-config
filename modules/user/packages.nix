@@ -27,7 +27,6 @@ in
   programs.gh.enable = true;
 
   home.packages = with pkgs; [
-    # CLI utilities
     aria2
     zip
     sshfs
@@ -47,7 +46,6 @@ in
     wl-clipboard
     officecli
 
-    # Dev toolchains
     gcc
     rustup
     go
@@ -58,11 +56,9 @@ in
     android-tools
     google-cloud-sdk
 
-    # Browsers
     chromium
     brave-origin
 
-    # Desktop apps without dedicated config modules
     calibre
     file-roller
     foliate
@@ -85,7 +81,6 @@ in
     zoom-us
   ];
 
-  # Celluloid / mpv autoload script
   dconf.settings."io/github/celluloid-player/celluloid" = {
     mpv-config-enable = false;
   };
@@ -95,8 +90,6 @@ in
     "mpv/scripts/autoload.lua".source = "${pkgs.mpvScripts.autoload}/share/mpv/scripts/autoload.lua";
   };
 
-  # Okular: reading defaults for the full-width column niri gives Okular
-  # (modules/desktop/niri/default.nix): two pages side by side, scaled to height.
   programs.okular = {
     enable = true;
     package = null;
@@ -106,14 +99,10 @@ in
       mouseMode = "TextSelect";
     };
   };
-  # Paper PDFs carry wide white margins; trimming them enlarges the text.
   programs.plasma.configFile.okularpartrc.PageView.TrimMargins = true;
 
-  # Spotify via Spicetify (installs patched Spotify itself; do not add pkgs.spotify).
   programs.spicetify = {
     enable = true;
-    # Native Wayland with text-input-v3 so fcitx5 works in search, in both
-    # niri and Plasma (NIXOS_OZONE_WL is only a hint the wrapper may ignore).
     wayland = true;
     theme = spicePkgs.themes.catppuccin;
     colorScheme = "latte";

@@ -1,5 +1,3 @@
-"""Guard Mihomo rule reachability and ordering."""
-
 from pathlib import Path
 import unittest
 
@@ -27,7 +25,6 @@ class ConfigurationTest(unittest.TestCase):
     def test_geosite_categories_sit_between_pins_and_fallbacks(self):
         config = yaml.safe_load((ROOT / "modules/services/mihomo/config-after-proxies.yaml").read_text())
         rules = config["rules"]
-        # Ad blocking deliberately precedes every pin, after its exceptions.
         self.assertEqual(rules[0], "DOMAIN,click.mz.simba.taobao.com,DIRECT")
         self.assertEqual(rules[1:3], ["RULE-SET,awavenue-ads,Ad Block", "GEOSITE,category-ads-all,Ad Block"])
         first_geosite = next(i for i, r in enumerate(rules) if r.startswith("GEOSITE,") and not r.endswith(",Ad Block"))

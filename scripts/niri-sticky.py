@@ -1,15 +1,3 @@
-"""Sticky (cross-workspace) floating windows for Niri.
-
-Niri isolates floating windows per workspace and has no native sticky/pin mode.
-This script runs two roles:
-  - `niri-sticky daemon`: listens to Niri's IPC event stream and moves sticky
-    floating windows along with workspace switches on their current monitor
-    (`focus: false`, preserving floating position and never stealing focus).
-  - `niri-sticky toggle|pin|unpin|list`: talks to the daemon over a local Unix
-    socket so a keybind (Mod+P) can pin/unpin any window (auto-floating tiled
-    windows when pinning) or override an auto-sticky rule for that window.
-"""
-
 from __future__ import annotations
 
 from dataclasses import dataclass
@@ -43,14 +31,11 @@ class AutoRule:
 
 
 DEFAULT_AUTO_RULES: tuple[AutoRule, ...] = (
-    # Browser Picture-in-Picture (Zen / Firefox / Chromium / Brave).
     AutoRule(title=re.compile(r"^(Picture-in-Picture|画中画)$")),
-    # SPlayer-Next Dynamic Island and Desktop Lyric overlays.
     AutoRule(
         app_id=re.compile(r"^(top\.imsyy\.splayer_next|[Ss][Pp]layer-[Nn]ext)$"),
         title=re.compile(r"^(Dynamic Island|SPlayer-Next - Desktop Lyric)$"),
     ),
-    # NectarLink Island and Shelf fallback when not running as wlr-layer-shell.
     AutoRule(
         app_id=re.compile(r"^nectarlink$"),
         title=re.compile(r"^(Nectar Island|Nectar 岛|NectarLink (Shelf|收纳架)$)"),
@@ -59,7 +44,6 @@ DEFAULT_AUTO_RULES: tuple[AutoRule, ...] = (
 
 
 class StickyState:
-    """Pure state machine tracking Niri workspaces, windows, and pinned IDs."""
 
     def __init__(self, auto_rules: tuple[AutoRule, ...] = DEFAULT_AUTO_RULES):
         self.auto_rules = auto_rules
@@ -93,7 +77,6 @@ class StickyState:
         self.active_ws_by_output = active
 
     def pending_moves(self) -> list[tuple[int, int]]:
-        """Return (window_id, target_workspace_id) moves needed right now."""
         if self.overview_open:
             return []
         moves: list[tuple[int, int]] = []
@@ -113,7 +96,6 @@ class StickyState:
         return moves
 
     def apply_event(self, event: dict) -> list[tuple[int, int]]:
-        """Update state from one Niri IPC event and return moves to perform."""
         if "WorkspacesChanged" in event:
             ws_list = event["WorkspacesChanged"]["workspaces"]
             self.workspaces = {ws["id"]: dict(ws) for ws in ws_list}
@@ -149,8 +131,6 @@ class StickyState:
             wid = win["id"]
             prev = self.windows.get(wid)
             self.windows[wid] = win
-            # If the user explicitly tiled a manually pinned window (Mod+V),
-            # release its manual pin so it stays tiled until pinned again.
             if (
                 prev is not None
                 and prev.get("is_floating")
@@ -177,12 +157,6 @@ class StickyState:
         return []
 
     def set_pinned(self, window: dict, mode: str) -> tuple[str, bool]:
-        """Apply 'toggle', 'pin', or 'unpin' to a window.
-
-        Returns (resulting_status, needs_float) where resulting_status is
-        'pinned' or 'unpinned', and needs_float is True when the caller should
-        move the window to Niri's floating layout first.
-        """
         wid = window["id"]
         self.windows[wid] = dict(window)
         currently_sticky = self.is_sticky(window)
@@ -209,7 +183,6 @@ class StickyState:
         return "unpinned", False
 
     def reset_stream_state(self) -> None:
-        """Drop cached Niri snapshots before reconnecting while keeping pin sets."""
         self.workspaces.clear()
         self.active_ws_by_output.clear()
         self.windows.clear()
@@ -325,7 +298,6 @@ def _open_event_stream(
         event_sock.connect(niri_socket)
         event_sock.sendall(b'"EventStream"\n')
 
-        # Read initial Handled reply synchronously before switching to non-blocking.
         buf = b""
         while b"\n" not in buf:
             chunk = event_sock.recv(4096)

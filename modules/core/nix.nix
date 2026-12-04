@@ -19,8 +19,6 @@ in
     symlink = false;
   };
 
-  # Manage all substituters in one ordered list below so niri-flake does not
-  # prepend duplicate niri-epireyn.cachix.org entries ahead of domestic mirrors.
   niri-flake.cache.enable = false;
 
   nix.settings = {
@@ -29,10 +27,6 @@ in
       "flakes"
     ];
 
-    # CERNET-peered mirrors first (measured ~54 MB/s USTC, ~16 MB/s TUNA vs
-    # <1 MB/s SJTU), then upstream cache.nixos.org for brand-new paths not yet
-    # mirrored, then project cachix caches. mkForce drops the duplicate trailing
-    # https://cache.nixos.org/ default.
     substituters = lib.mkForce [
       "https://mirrors.ustc.edu.cn/nix-channels/store"
       "https://mirrors.tuna.tsinghua.edu.cn/nix-channels/store"
@@ -49,20 +43,12 @@ in
       "noctalia.cachix.org-1:pCOR47nnMEo5thcxNDtzWpOxNFQsBRglJzxWPp3dkU4="
     ];
 
-    # Fail fast on hung mirrors/streams instead of blocking 300s per path.
     connect-timeout = 10;
     stalled-download-timeout = 30;
-    # Cap concurrent substituter HTTP connections (default 25) so mirrors like
-    # USTC don't drop TLS handshakes and streams don't starve on cellular links.
     http-connections = 8;
-    # Don't let a single transient proxy TLS EOF on cachix negative-cache a
-    # miss for the default 3600s and force a 10-minute local C++/Rust compile.
     narinfo-cache-negative-ttl = 60;
   };
 
-  # Fixed-output `fetchurl` builders read NIX_CURL_FLAGS from nix-daemon's
-  # environment: avoid HTTP/2 stream resets (e.g. oaistatic.com) and abort
-  # throttled TCP connections so `curl --retry --continue-at -` recovers.
   systemd.services.nix-daemon.environment.NIX_CURL_FLAGS =
     "--http1.1 --speed-time 30 --speed-limit 10240";
 
@@ -77,7 +63,6 @@ in
   };
 
   nix.optimise.automatic = true;
-  # Defer heavy store GC and hardlink optimisation until on mains power.
   systemd.services.nix-gc.unitConfig.ConditionACPower = true;
   systemd.services.nix-optimise.unitConfig.ConditionACPower = true;
   nixpkgs.config.allowUnfree = true;

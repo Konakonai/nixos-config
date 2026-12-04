@@ -1,13 +1,4 @@
 #!/usr/bin/env python3
-"""Prefetch large missing fixed-output Nix fetchurl artifacts with aria2c.
-
-Single-connection curl inside Nix's fixed-output builder can crawl at ~200 KiB/s
-over proxied links for multi-hundred-MiB installers (Codex Desktop .deb, Claude
-Desktop tarball, Antigravity tarball). Downloading those artifacts with aria2c
-and registering them via `nix store add --mode flat` populates the exact store
-path Nix expects (cryptographically verified by content hash), so the subsequent
-rebuild skips the slow download completely.
-"""
 
 from __future__ import annotations
 
@@ -34,9 +25,6 @@ HEAVY_DRV_SUFFIXES = (
 
 SUPPORTED_HASH_ALGOS = frozenset({"sha256", "sha512"})
 
-# Hosts whose large release artifacts benefit dramatically from multi-connection
-# range requests over proxied links. Small package-registry tarballs (crates.io,
-# registry.npmjs.org, pypi.org) are intentionally excluded.
 HEAVY_EXACT_HOSTS = frozenset(
     {
         "persistent.oaistatic.com",
@@ -151,8 +139,6 @@ def find_missing_heavy_artifacts(flake_dir: str, attr: str, full: bool = False) 
 
     raw_json = run_capture(["nix", "derivation", "show", *candidates])
     data = json.loads(raw_json)
-    # Nix 2.35+ nests derivations under {"derivations": {...}, "version": ...}
-    # in some JSON formats; accept both shapes.
     drv_map = data["derivations"] if isinstance(data.get("derivations"), dict) else data
     return extract_heavy_artifacts(drv_map)
 

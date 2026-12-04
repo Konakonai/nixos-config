@@ -34,13 +34,8 @@ let
   rebuild = mkNhOsWrapper "rebuild" "switch";
   testbuild = mkNhOsWrapper "testbuild" "test";
 
-  # For updates that swap glibc, systemd or PAM: a live switch leaves running
-  # processes unable to load the new PAM modules, so activate on reboot.
   bootbuild = mkNhOsWrapper "bootbuild" "boot";
 
-  # One entry point for everything flake.lock does not pin. Leaves the diff
-  # uncommitted for review; packages with no feed to ask are listed for manual
-  # bumping.
   update-pins = pkgs.writeShellApplication {
     name = "update-pins";
     runtimeInputs = [
@@ -76,8 +71,6 @@ let
           default="$(mktemp)"
           trap 'rm -f "$current" "$default"' EXIT
           noctalia config export merged > "$current"
-          # Compare parsed values: serialization order and comments are irrelevant.
-          # The diff is exactly the GUI override layer (settings.toml).
           python3 - "${noctaliaDefaults}" "$current" "$default" <<'PYTHON'
       import json
       from pathlib import Path

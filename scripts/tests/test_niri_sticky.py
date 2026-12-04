@@ -43,7 +43,6 @@ class NiriStickyTests(unittest.TestCase):
         self.assertTrue(state.is_auto_sticky(win(5, "nectarlink", "Nectar 岛 - PiP")))
         self.assertTrue(state.is_auto_sticky(win(6, "nectarlink", "NectarLink 收纳架")))
 
-        # Main app windows and phone mirror windows are NOT auto-sticky (pin with Mod+P).
         self.assertFalse(state.is_auto_sticky(win(7, "top.imsyy.splayer_next", "SPlayer-Next")))
         self.assertFalse(state.is_auto_sticky(win(8, "nectarlink", "NectarLink")))
         self.assertFalse(state.is_auto_sticky(win(9, "nectarlink", "Brave · Phone")))
@@ -68,28 +67,23 @@ class NiriStickyTests(unittest.TestCase):
                     "windows": [
                         win(10, "zen-beta", "Picture-in-Picture", workspace_id=1, is_floating=True),
                         win(11, "nectarlink", "Brave · Phone", workspace_id=3, is_floating=True),
-                        # Tiled PiP must never be yanked across workspaces.
                         win(12, "zen-beta", "Picture-in-Picture", workspace_id=1, is_floating=False),
                     ]
                 }
             }
         )
-        # Manually pin the phone app window on DP-7.
         status, needs_float = state.set_pinned(state.windows[11], "toggle")
         self.assertEqual((status, needs_float), ("pinned", False))
 
-        # Switch workspace on eDP-1: only window 10 follows; window 11 stays on DP-7.
         moves = state.apply_event({"WorkspaceActivated": {"id": 2, "focused": True}})
         self.assertEqual(moves, [(10, 2)])
 
-        # Focusing DP-7's already-active workspace does not disturb eDP-1 or move 11.
         state.apply_event(
             {"WindowOpenedOrChanged": {"window": win(10, "zen-beta", "Picture-in-Picture", workspace_id=2)}}
         )
         moves = state.apply_event({"WorkspaceActivated": {"id": 3, "focused": True}})
         self.assertEqual(moves, [])
 
-        # Switching workspace on DP-7 brings pinned window 11 along.
         moves = state.apply_event({"WorkspaceActivated": {"id": 4, "focused": True}})
         self.assertEqual(moves, [(11, 4)])
 
@@ -124,11 +118,9 @@ class NiriStickyTests(unittest.TestCase):
         self.assertEqual(state.set_pinned(tiled, "toggle"), ("pinned", True))
         self.assertTrue(state.is_sticky(state.windows[30]))
 
-        # Explicitly tiling a manually pinned window clears its pin.
         state.apply_event({"WindowOpenedOrChanged": {"window": tiled}})
         self.assertNotIn(30, state.pinned_ids)
 
-        # Auto-sticky window can be manually unpinned and re-pinned.
         pip = win(31, "zen-beta", "Picture-in-Picture", workspace_id=1, is_floating=True)
         state.apply_event({"WindowOpenedOrChanged": {"window": pip}})
         self.assertTrue(state.is_sticky(pip))
@@ -137,7 +129,6 @@ class NiriStickyTests(unittest.TestCase):
         self.assertEqual(state.set_pinned(pip, "toggle"), ("pinned", False))
         self.assertTrue(state.is_sticky(pip))
 
-        # Closing cleans up tracking sets.
         state.apply_event({"WindowClosed": {"id": 31}})
         self.assertNotIn(31, state.pinned_ids)
         self.assertNotIn(31, state.unpinned_auto_ids)
@@ -240,11 +231,9 @@ class NiriStickyTests(unittest.TestCase):
                     break
                 time.sleep(0.02)
 
-            # Toggle pin on tiled window 50 -> floats and pins it.
             rc = sticky.send_control_command(ctl_sock, "toggle", osd=False)
             self.assertEqual(rc, 0)
 
-            # Activate workspace 2 -> daemon moves window 50 with focus=False.
             stream_holder[0].sendall(
                 (json.dumps({"WorkspaceActivated": {"id": 2, "focused": True}}) + "\n").encode()
             )
@@ -308,11 +297,9 @@ class NiriStickyTests(unittest.TestCase):
                     break
                 time.sleep(0.02)
 
-            # Pin window 50, then reflect its floating state for the post-reconnect snapshot.
             self.assertEqual(sticky.send_control_command(ctl_sock, "toggle", osd=False), 0)
             is_floating[0] = True
 
-            # Simulate Niri dropping a slow EventStream client while the compositor stays up.
             stream_holder[0].close()
 
             with stream_events:
@@ -321,7 +308,6 @@ class NiriStickyTests(unittest.TestCase):
                 )
             self.assertTrue(ctl_sock.exists())
 
-            # Switching workspace on the new stream must still move the manually pinned window.
             stream_holder[1].sendall(
                 (json.dumps({"WorkspaceActivated": {"id": 2, "focused": True}}) + "\n").encode()
             )
@@ -379,7 +365,6 @@ class NiriStickyTests(unittest.TestCase):
                     break
                 time.sleep(0.02)
 
-            # Tear down the listening IPC socket and drop the stream: retries must fail and return 1.
             server.close()
             niri_sock.unlink(missing_ok=True)
             stream_holder[0].close()

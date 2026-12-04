@@ -23,16 +23,12 @@ let
 
   npmDepsHash = "sha256-SaBAQ/7cYtrU3ADJFnMNOXECb6VdstHIMH5FW7DoN7Q=";
 
-  # The published npm tarball already ships prebuilt `dist/src/` and
-  # `cli-manifest.json`, so strip the 300+ devDependencies (vitepress, vitest,
-  # typescript) from upstream's lockfile and fetch only the 18 runtime deps.
   postPatch = ''
     jq 'del(.packages[] | select(.dev == true)) | del(.packages[""].devDependencies)' \
       "${lockFile}" > package-lock.json
     jq 'del(.devDependencies)' package.json > package.json.tmp
     mv package.json.tmp package.json
 
-    # Updates come through `update-pins`, not `npm install -g`.
     substituteInPlace dist/src/update-check.js \
       --replace-fail 'npm install -g @jackwener/opencli' 'update-pins'
   '';
@@ -46,7 +42,6 @@ buildNpmPackage {
     postPatch
     ;
 
-  # npm tarballs unpack into `package/`.
   sourceRoot = "package";
 
   npmDeps = fetchNpmDeps {
@@ -71,7 +66,6 @@ buildNpmPackage {
   postInstall = ''
     pkgRoot="$out/lib/node_modules/@jackwener/opencli"
 
-    # Drop @mixmark-io/domino's 7 MB upstream test suite (matches postinstall.js).
     rm -rf "$pkgRoot/node_modules/@mixmark-io/domino/test"
 
     mkdir -p "$out/share/opencli"
@@ -99,7 +93,6 @@ buildNpmPackage {
     EOF
       ) \
       --zsh <(cat <<'EOF'
-    #compdef opencli
     _opencli() {
       local -a completions
       local cword=$((CURRENT - 1))

@@ -1,26 +1,3 @@
-# Recover USB data on the ThinkBook 16p Type-C ports after a PD event.
-#
-# pch: the 10 Gbps port, UCSI port1, PCH xHCI SS01 / HS02. PD partners can
-#      leave the mux sourcing VBUS without D+/SuperSpeed.
-# tb:  the Thunderbolt port, UCSI port0, USB4 xHCI 0000:00:0d.0. Firmware
-#      leaves it in UFP with bogus DP alt-modes active and often never
-#      registers a typec partner, even for a native USB-C device. Intel USB4
-#      sources the connector's USB2 from PCH HS01; SuperSpeed should train on
-#      the TB xHCI but frequently stays in RxDetect. Keep the controllers
-#      awake and drop those alt-modes on every run, even with a device present.
-#
-# Both: skip a port that already has a device, give a fresh partner a moment
-# to train, bounce the idle xHCI ports, and only then reload UCSI.
-#
-# The ports share one UCSI device. Reloading it re-registers the other port
-# too, and the udev events from that start the other port's service, which
-# finds its port idle and reloads UCSI in turn. With a lock per port the two
-# services kept doing that every ~17 s for minutes (2026-10-27, 2026-11-12).
-# So both take one lock, and a reload is skipped when either port did one
-# within the last $ucsi_cooldown seconds.
-#
-# usage: reset-usbc.sh pch|tb [reset|rearm|watch|prepare]
-# rearm, watch and prepare exist for tb only. SYSROOT overrides sysfs for tests.
 set -euo pipefail
 
 sysroot=${SYSROOT:-}
@@ -39,7 +16,6 @@ tb_xhci=${sysroot}/sys/devices/pci0000:00/0000:00:0d.0
 name=${1:-}
 mode=${2:-reset}
 
-# Ports are bounced in the order listed: USB2 before SuperSpeed.
 case "$name:$mode" in
   pch:reset)
     ports=(
@@ -131,7 +107,6 @@ reload_ucsi() {
     log "UCSI sysfs missing, skip reload"
     return 0
   fi
-  # Uptime, not wall time: the clock can jump when NTP syncs after boot.
   local now last
   read -r now _ < /proc/uptime
   now=${now%.*}
@@ -183,10 +158,6 @@ if attached; then
   exit 0
 fi
 
-# Partner add: give the device time to enumerate before touching anything.
-# A Type-C monitor's hub shows up about 6.5 s after its partner, with or
-# without this script. A 2 s wait bounced the port and reloaded UCSI in the
-# middle of that normal attach (measured 2026-11-12).
 if [ -d "$typec/$typec_port-partner" ]; then
   for ((i = 0; i < settle; i++)); do
     sleep 1
@@ -205,8 +176,6 @@ if [ "$mode" = rearm ]; then
 fi
 
 log "idle $(states)bounce $name Type-C"
-# Clearing alt-modes ends any DisplayPort session, so on the PCH port it only
-# happens once its USB ports are known to be idle.
 if [ "$name" = pch ]; then
   clear_alt_modes
 fi

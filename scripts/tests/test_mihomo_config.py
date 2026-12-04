@@ -1,5 +1,3 @@
-"""Concatenate Mihomo fragments and publish atomically. No mihomo -t."""
-
 from pathlib import Path
 import os
 import subprocess

@@ -16,9 +16,6 @@ let
     '';
   };
 
-  # Transparent frameless overlays draw their own pill/shadow; niri's default
-  # focus ring, shadow, and corner clipping would outline their invisible host
-  # rectangle instead.
   framelessOverlay = {
     open-floating = true;
     open-focused = false;
@@ -83,7 +80,6 @@ in
   };
 
   programs.niri.settings = {
-    # niri-flake treats non-store include paths as optional by default.
     includes = [
       "gpu.kdl"
       "noctalia.kdl"
@@ -117,8 +113,6 @@ in
       QT_QPA_PLATFORMTHEME = "qt6ct";
       QT_WAYLAND_DECORATION = "adwaita";
       ELECTRON_OZONE_PLATFORM_HINT = "wayland";
-      # Keep niri's decoration and tiled-size preferences out of Plasma.
-      # kitty.conf imports these values with `envinclude KITTY_CONF_*`.
       KITTY_CONF_NIRI_DECORATIONS = "hide_window_decorations yes";
       KITTY_CONF_NIRI_WINDOW_SIZE = "remember_window_size no";
       XCURSOR_THEME = lilyaTheme.cursorThemeName;
@@ -141,12 +135,6 @@ in
     };
 
     layout = {
-      # The Noctalia bar and dock reserve their own exclusive zones. Struts only
-      # shrink tiled columns, while windows maximized to edges (titlebar
-      # maximize button) fill the output minus exclusive zones, so struts alone
-      # let those slide under the bar and dock. The dock's zone (64 + 8 margin)
-      # is larger than the gap tiled windows need above its visible pill, so a
-      # negative bottom strut keeps them ending just above it.
       gaps = 18;
       struts.bottom = -16;
       center-focused-column = "never";
@@ -199,17 +187,10 @@ in
         draw-border-with-background = false;
         clip-to-geometry = true;
       }
-      # On the 2560-wide external output a half column forces fit-width
-      # scrolling. A full-width column pairs with Okular's facing + fit-page
-      # defaults (modules/user/packages.nix) to show two near-paper-size pages.
       {
         matches = [ { app-id = "^org\\.kde\\.okular$"; } ];
         default-column-width.proportion = 1.0;
       }
-      # NectarLink phone screen and individual Android app windows use " · " in
-      # their titles ("<App> · <Phone>", "手机屏幕 · NectarLink"), while the
-      # main window is plain "NectarLink". Keep them floating so Qt preserves
-      # the phone's aspect ratio instead of stretching into a half-width column.
       {
         matches = [
           {
@@ -224,7 +205,6 @@ in
           relative-to = "bottom-right";
         };
       }
-      # Fallback rules for NectarLink Island & Shelf if layer-shell is inactive.
       (
         framelessOverlay
         // {
@@ -257,11 +237,6 @@ in
           };
         }
       )
-      # SPlayer-Next Dynamic Island and Desktop Lyric are transparent frameless
-      # Electron overlays; float them without chrome and let niri-sticky keep
-      # them following across workspaces. Negative y seats the island inside
-      # Noctalia's empty transparent top-bar center (clickable via
-      # `bar.main.dead_zone.click_through = true`).
       (
         framelessOverlay
         // {
@@ -294,7 +269,6 @@ in
           };
         }
       )
-      # Browser Picture-in-Picture windows (Zen / Firefox / Chromium / Brave).
       {
         matches = [ { title = "^(Picture-in-Picture|画中画)$"; } ];
         open-floating = true;
@@ -306,7 +280,6 @@ in
           relative-to = "bottom-right";
         };
       }
-      # Compact audio mixer utility window.
       {
         matches = [ { app-id = "^org\\.pulseaudio\\.pavucontrol$"; } ];
         open-floating = true;

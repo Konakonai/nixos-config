@@ -18,8 +18,6 @@ in
     </Menu>
   '';
 
-  # plasma-manager writes only these keys; everything else in the files stays
-  # under Dolphin's and Konsole's control.
   programs.plasma = {
     configFile = {
       dolphinrc = {

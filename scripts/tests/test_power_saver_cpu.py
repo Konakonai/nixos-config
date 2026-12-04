@@ -1,5 +1,3 @@
-"""Test turbo/PCIe policy ownership and restoration without touching hardware."""
-
 import importlib.util
 import json
 from pathlib import Path
@@ -97,9 +95,7 @@ class CpuPolicyTest(unittest.TestCase):
         )
         self.assertIsNone(cpu_policy.profile_on_power_change(False, True, "balanced"))
         self.assertIsNone(cpu_policy.profile_on_power_change(False, True, "power-saver"))
-        # Manual override to performance while already on battery is respected.
         self.assertIsNone(cpu_policy.profile_on_power_change(True, True, "performance"))
-        # Startup snapshot or plugging in leaves the current profile untouched.
         self.assertIsNone(cpu_policy.profile_on_power_change(None, True, "performance"))
         self.assertIsNone(cpu_policy.profile_on_power_change(True, False, "balanced"))
 

@@ -18,15 +18,11 @@ in
       model = "0x1626";
       serial = "0x00006002";
       scale = 1.75;
-      # Cap the eDP link at HBR2 x2 so i915 drives 3200x2000@60 with DSC
-      # at 10 bpc instead of HBR3 x4 at 6 bpc; see display/edp-link.nix.
       link = {
         drmDevice = "0000:00:02.0";
         connector = "eDP-1";
         rate = 540000;
         lanes = 2;
-        # EDID DTD 1 (3200x2000@60, the preferred mode) in KWin's modeline
-        # format; the greeter needs it spelled out, see display/edp-link.nix.
         kwinMode = {
           cvt = {
             clock = 437070;
@@ -40,12 +36,11 @@ in
             vsyncEnd = 2009;
             vtotal = 2168;
             vscan = 0;
-            flags = 10; # -hsync -vsync
+            flags = 10;
           };
-          flags = 1; # Preferred
+          flags = 1;
         };
       };
-      # Match the physical layout: the laptop panel sits on the left.
       position = {
         x = -1829;
         y = 149;
@@ -73,29 +68,22 @@ in
     };
   };
 
-  # Built-in USB devices that may runtime-suspend. External input devices
-  # stay awake through the HID rule in modules/system/power/device-rules.nix.
   usb.internalDevices = [
     {
-      # Integrated Camera
       vendor = "04f2";
       product = "b7b5";
     }
     {
-      # Goodix fingerprint reader (no driver bound)
       vendor = "27c6";
       product = "659a";
     }
     {
-      # Intel AX201 Bluetooth
       vendor = "8087";
       product = "0026";
     }
   ];
 
   kernel.blacklistedModules = [
-    # This Legion/GameZone-specific WMI path probes on the ThinkBook but cannot
-    # provide a platform profile. ideapad_laptop owns the working profile API.
     "lenovo_wmi_gamezone"
   ];
 

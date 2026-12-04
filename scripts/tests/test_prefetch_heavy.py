@@ -1,5 +1,3 @@
-"""Unit tests for scripts/prefetch-heavy.py."""
-
 import importlib.util
 from pathlib import Path
 import unittest
@@ -31,7 +29,6 @@ class PrefetchHeavyTest(unittest.TestCase):
                 "https://storage.googleapis.com/antigravity-public/antigravity-hub/2.38.0-4725664708952064/linux-x64/Antigravity.tar.gz"
             )
         )
-        # Small registry / source archive URLs must not be selected.
         self.assertFalse(prefetch_heavy.is_heavy_url("https://crates.io/api/v1/crates/serde/1.0.0/download"))
         self.assertFalse(prefetch_heavy.is_heavy_url("https://registry.npmjs.org/@jackwener/opencli/-/opencli-2.0.3.tgz"))
         self.assertFalse(prefetch_heavy.is_heavy_url("https://github.com/foo/bar/archive/main.tar.gz"))

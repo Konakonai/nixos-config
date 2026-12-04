@@ -4,7 +4,6 @@ pkgs.stdenvNoCC.mkDerivation rec {
   pname = "genryumin";
   version = "2.100";
 
-  # TC 是传承字形版，和霞鹜文楷 TC 的字形一致；TW 版按台湾教育部标准字形。
   src = pkgs.fetchurl {
     url = "https://github.com/ButTaiwan/genryu-font/releases/download/v${version}/GenRyuMin2TC-otf.zip";
     hash = "sha256-c5D9VAEDKKd+tbS/jfW5LZt9diIItimVVcspK3j2xvE=";

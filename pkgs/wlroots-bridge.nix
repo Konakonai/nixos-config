@@ -20,10 +20,6 @@ rustPlatform.buildRustPackage {
 
   cargoHash = "sha256-tN2vpFrFIJOkt5oJxY31XiE/bseZmsNDbsWdz496UOo=";
 
-  # Integration tests requiring a running Sway compositor are skipped unless
-  # WLROOTS_BRIDGE_REQUIRE_SWAY=1 is set; pure unit tests run normally.
-  # The two failure_after_bind_leaves_nothing_behind mock tests rely on
-  # permission-based bind failures that do not trigger inside Nix's sandbox.
   doCheck = true;
   checkFlags = [
     "--skip=hypr_failure_after_bind_leaves_nothing_behind"

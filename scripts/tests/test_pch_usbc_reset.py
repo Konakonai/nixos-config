@@ -1,5 +1,3 @@
-"""PCH USB-C recovery skips live devices and only bounces idle SS01/HS02."""
-
 from pathlib import Path
 import os
 import subprocess

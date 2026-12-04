@@ -84,7 +84,6 @@ let
   };
 in
 {
-  # Containers (Podman).
   virtualisation.containers = {
     enable = true;
     registries.settings = {
@@ -98,7 +97,6 @@ in
     defaultNetwork.settings.dns_enabled = true;
   };
 
-  # Virtual machines (libvirt + external Windows disk passthrough).
   virtualisation.libvirtd = {
     enable = true;
     qemu = {
@@ -114,11 +112,6 @@ in
 
   users.users.${hostProfile.user.userName}.extraGroups = [ "libvirtd" ];
 
-  # Grant only libvirt's unprivileged QEMU account access to this exact USB
-  # disk. The serial match applies to the disk and its partitions.
-  # UDISKS_AUTO=0 keeps desktop automounters off it: the launcher refuses to
-  # start while the disk is mounted, and a host mount under a running guest
-  # would corrupt the Windows volume. Mounting by hand still works.
   services.udev.extraRules = ''
     ACTION=="add|change", SUBSYSTEM=="block", ENV{ID_SERIAL_SHORT}=="${cfg.diskSerial}", GROUP="qemu-libvirtd", MODE="0660", ENV{UDISKS_AUTO}="0"
   '';
@@ -130,8 +123,6 @@ in
     pkgs.virt-viewer
   ];
 
-  # Keep the domain definition reproducible while leaving runtime state
-  # (NVRAM and TPM data) under libvirt's normal persistent state directories.
   systemd.services.external-windows-libvirt-domain = {
     description = "Define the external Windows 11 libvirt domain";
     wantedBy = [ "multi-user.target" ];
@@ -153,9 +144,6 @@ in
     '';
   };
 
-  # A live switch reloads udev rules but does not reliably retrigger the parent
-  # whole-disk node. Apply the exact serial-scoped rule immediately so QEMU can
-  # open the disk without waiting for a replug or reboot.
   systemd.services.external-windows-device-permissions = {
     description = "Apply permissions for the external Windows disk";
     wantedBy = [ "multi-user.target" ];

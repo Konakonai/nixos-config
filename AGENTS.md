@@ -16,5 +16,5 @@
 ## 约定
 
 - 模块按领域放 `modules/{core,services,desktop,user}/`，在 `modules/default.nix` 显式导入；跨系统/用户功能写单文件双层。
-- 遵循 `README.md` 的配置所有权，不加覆写用户状态的 activation 脚本；workaround 须注释原因。
+- 遵循 `README.md` 的配置所有权，不加覆写用户状态的 activation 脚本；代码保持零冗余注释（仅保留 shebang 与 linter 指令）。
 - 涉及架构/用法或外部主机（`docs/`）变更时，同步更新 `README.md`（英文）或 `docs/`（中文）。

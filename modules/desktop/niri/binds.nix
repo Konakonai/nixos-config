@@ -9,9 +9,6 @@ let
       ""|*[!0-9]*) exit 0 ;;
     esac
 
-    # X11 windows report xwayland-satellite's PID. Killing it takes down
-    # every X11 client, and fcitx5 does not reconnect to the new :0, so
-    # X11 apps fall back to their own unthemed candidate window.
     case "$(${pkgs.coreutils}/bin/cat "/proc/$pid/comm" 2>/dev/null)" in
       *xwayland-sat*)
         exec "$niri" msg action close-window --id "$id"
@@ -27,7 +24,6 @@ let
 in
 {
   programs.niri.settings.binds = with config.lib.niri.actions; {
-    # Apps & launchers
     "Mod+Shift+Slash".action.show-hotkey-overlay = [ ];
     "Mod+Return".action.spawn = [ "kitty" ];
     "Mod+D".action.spawn = [
@@ -47,7 +43,6 @@ in
       action.toggle-overview = [ ];
     };
 
-    # Windows & columns
     "Mod+Q" = {
       repeat = false;
       action.close-window = [ ];
@@ -102,7 +97,6 @@ in
     "Mod+Shift+Minus".action.set-window-height = [ "-10%" ];
     "Mod+Shift+Equal".action.set-window-height = [ "+10%" ];
 
-    # Monitors
     "Mod+Shift+Left".action.focus-monitor-left = [ ];
     "Mod+Shift+Right".action.focus-monitor-right = [ ];
     "Mod+Shift+Up".action.focus-monitor-up = [ ];
@@ -126,7 +120,6 @@ in
     "Mod+Alt+K".action.move-workspace-to-monitor-up = [ ];
     "Mod+Alt+J".action.move-workspace-to-monitor-down = [ ];
 
-    # Workspaces & wheel navigation
     "Mod+1".action.focus-workspace = [ 1 ];
     "Mod+2".action.focus-workspace = [ 2 ];
     "Mod+3".action.focus-workspace = [ 3 ];
@@ -181,8 +174,6 @@ in
     "Mod+Ctrl+WheelScrollRight".action.move-column-right = [ ];
     "Mod+Ctrl+WheelScrollLeft".action.move-column-left = [ ];
 
-    # Screenshots, shell panels, media & system
-    # PrtSc-free screenshot variants for external keyboards.
     "Mod+Shift+S".action.screenshot = [ ];
     "Mod+Shift+Ctrl+S".action.screenshot-screen = [ ];
     "Mod+Shift+Alt+S".action.screenshot-window = [ ];

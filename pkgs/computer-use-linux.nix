@@ -37,7 +37,6 @@ stdenvNoCC.mkDerivation {
 
   nativeBuildInputs = [ makeWrapper ];
 
-  # The npm tarball unpacks into `package/`.
   sourceRoot = "package";
 
   installPhase = ''
@@ -47,12 +46,9 @@ stdenvNoCC.mkDerivation {
     install -Dm755 "${cosmicBin}" "$out/bin/computer-use-linux-cosmic"
     install -Dm755 "${indicatorBin}" "$out/libexec/computer-use-linux-indicator"
 
-    # The indicator resolves system UI fonts by spawning `fc-match`.
     makeWrapper "$out/libexec/computer-use-linux-indicator" "$out/bin/computer-use-linux-indicator" \
       --prefix PATH : "${lib.makeBinPath [ fontconfig ]}"
 
-    # Point the server at its Nix-packaged helpers and ensure ydotool stays
-    # reachable even when launched with a minimal PATH.
     makeWrapper "$out/libexec/computer-use-linux" "$out/bin/computer-use-linux" \
       --set-default COMPUTER_USE_LINUX_COSMIC_HELPER "$out/bin/computer-use-linux-cosmic" \
       --set-default COMPUTER_USE_LINUX_INDICATOR_BIN "$out/bin/computer-use-linux-indicator" \
@@ -61,8 +57,6 @@ stdenvNoCC.mkDerivation {
     mkdir -p "$out/share/computer-use-linux"
     cp -R . "$out/share/computer-use-linux/"
 
-    # Expose the packaged binaries under npm/bin so the Pi extension uses them
-    # directly instead of attempting a runtime download into the read-only store.
     mkdir -p "$out/share/computer-use-linux/npm/bin"
     ln -s "$out/bin/computer-use-linux" \
       "$out/share/computer-use-linux/npm/bin/computer-use-linux-linux-x64"

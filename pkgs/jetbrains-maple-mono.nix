@@ -5,9 +5,6 @@ pkgs.stdenvNoCC.mkDerivation rec {
   version = "1.2304.79";
 
   src = pkgs.fetchurl {
-    # Upstream re-uploads assets under a reused tag; the hash catches that.
-    # Not the API asset URL: anonymous API calls share a 60/hour quota per
-    # exit IP, which the proxy exhausts.
     url = "https://github.com/SpaceTimee/Fusion-JetBrainsMapleMono/releases/download/${version}/JetBrainsMapleMono-XX-XX-XX-HT.zip";
     hash = "sha256-1rWoD1AkwVifwa6Y+swaF5g27rwCQKxZaB41U68Dhcg=";
   };

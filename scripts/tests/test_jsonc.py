@@ -1,5 +1,3 @@
-"""Accept Zed JSONC without reporting comments as drift corruption."""
-
 from pathlib import Path
 import importlib.util
 import json

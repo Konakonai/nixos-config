@@ -13,9 +13,6 @@ in
 {
   home.packages = [ pkgs.libreoffice ];
 
-  # Seed the Office-like tabbed interface once, while leaving later UI changes
-  # under LibreOffice's ownership. Edit a temp copy, then replace the registry
-  # so a crashed perl -i cannot leave a truncated file.
   home.activation.seedLibreOfficeTabbedUi = lib.hm.dag.entryAfter [ "writeBoundary" ] ''
     registry="$HOME/.config/libreoffice/4/user/registrymodifications.xcu"
     mkdir -p "$(dirname "$registry")"

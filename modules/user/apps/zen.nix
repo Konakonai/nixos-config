@@ -16,7 +16,6 @@ in
     profiles.default = {
       id = 0;
       name = "Default Profile";
-      # Preserve the existing profile directory and browser data.
       path = "i41yvfec.Default Profile";
       isDefault = true;
 
@@ -34,15 +33,12 @@ in
         "font.name.serif.x-western" = "Noto Serif";
         "font.name.monospace.x-western" = lilyaTheme.fonts.mono;
 
-        # The bundled en-US dictionary flags pinyin, code and mixed CJK text.
         "layout.spellcheckDefault" = 0;
 
-        # Keep Zen from restoring duplicate windows after session/crash handoff.
         "browser.startup.page" = 1;
         "browser.sessionstore.resume_from_crash" = false;
         "browser.sessionstore.resume_session_once" = false;
 
-        # Do not gather host ICE candidates (LAN IPv4 / leftover IPv6 GUAs).
         "network.dns.disableIPv6" = true;
         "media.peerconnection.ice.default_address_only" = true;
         "media.peerconnection.ice.no_host" = true;
@@ -92,8 +88,6 @@ in
     };
   };
 
-  # Zen's own "make default browser" prompt writes userapp-Zen-*.desktop
-  # entries that shadow the managed launcher and its MIME associations.
   home.activation.removeZenUserappDesktop = lib.hm.dag.entryAfter [ "writeBoundary" ] ''
     rm -f "$HOME"/.local/share/applications/userapp-Zen-*.desktop
   '';

@@ -12,12 +12,8 @@ let
   qtPluginList =
     if builtins.isList qtPluginPath then qtPluginPath else lib.splitString ":" qtPluginPath;
 in
-# Merged across modules: setting QT_PLUGIN_PATH in one place must not drop the
-# fcitx5 plugin directory another module contributes.
 assert lib.hasInfix "fcitx5" (toString qtPluginPath);
 assert builtins.length qtPluginList > 1;
-# Host IPv6 is on, so every browser must keep the GUA out of WebRTC host
-# candidates.
 assert home.programs.zen-browser.profiles.default.settings."media.peerconnection.ice.no_host";
 assert
   builtins.fromJSON config.environment.etc."chromium/policies/managed/webrtc.json".text == {
@@ -54,7 +50,6 @@ assert
         touch "$out"
       '';
 
-  # statix/deadnix over every Nix file; nixfmt --check keeps the tree formatted.
   lint =
     pkgs.runCommand "lint"
       {
