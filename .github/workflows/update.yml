@@ -63,9 +63,10 @@ jobs:
             .#checks.x86_64-linux.niri-config \
             --no-link
 
-      - name: Prebuild NixOS system closure
+      - name: Evaluate full NixOS system and prebuild custom packages
         run: |
-          nix build .#nixosConfigurations.nixos.config.system.build.toplevel --no-link
+          nix eval --raw .#nixosConfigurations.nixos.config.system.build.toplevel.drvPath >/dev/null
+          nix build .#legacyPackages.x86_64-linux.ciPrebuild --no-link
 
       - name: Create or update Pull Request
         if: ${{ github.event_name == 'schedule' || inputs.update_pins == true }}
