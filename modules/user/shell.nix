@@ -26,6 +26,10 @@ in
     };
   };
 
+  # Skip building Home Manager's man-db cache on every package change (fish
+  # still loads native and package-shipped completions directly).
+  programs.man.generateCaches = false;
+
   programs.bash = {
     enable = true;
 

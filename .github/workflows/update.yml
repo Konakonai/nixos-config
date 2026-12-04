@@ -1,0 +1,83 @@
+name: Update & Prebuild NixOS
+
+on:
+  workflow_dispatch:
+    inputs:
+      update_pins:
+        description: "Run update-pins (flake.lock + pinned packages) and open a PR"
+        type: boolean
+        default: true
+  schedule:
+    # Weekly Monday 04:00 CST (Sunday 20:00 UTC). Only runs when the repository
+    # variable ENABLE_AUTO_UPDATE is set to "true".
+    - cron: "0 20 * * 0"
+
+permissions:
+  contents: write
+  pull-requests: write
+
+concurrency:
+  group: update-prebuild-${{ github.ref }}
+  cancel-in-progress: true
+
+jobs:
+  build:
+    if: ${{ github.event_name != 'schedule' || vars.ENABLE_AUTO_UPDATE == 'true' }}
+    runs-on: ubuntu-latest
+    timeout-minutes: 90
+
+    steps:
+      - name: Checkout repository
+        uses: actions/checkout@v4
+
+      - name: Free runner disk space for full NixOS closure
+        run: |
+          sudo rm -rf /usr/share/dotnet /usr/local/lib/android /opt/ghc /opt/hostedtoolcache/CodeQL
+          df -h /
+
+      - name: Install Nix
+        uses: cachix/install-nix-action@v31
+        with:
+          extra_nix_config: |
+            access-tokens = github.com=${{ secrets.GITHUB_TOKEN }}
+
+      - name: Setup personal Cachix cache (optional)
+        if: ${{ vars.CACHIX_NAME != '' && secrets.CACHIX_AUTH_TOKEN != '' }}
+        uses: cachix/cachix-action@v16
+        with:
+          name: ${{ vars.CACHIX_NAME }}
+          authToken: ${{ secrets.CACHIX_AUTH_TOKEN }}
+
+      - name: Update flake.lock and pinned packages
+        if: ${{ github.event_name == 'schedule' || inputs.update_pins == true }}
+        env:
+          SKIP_FLATPAK: "1"
+        run: |
+          nix shell .#nix-update nixpkgs#curl nixpkgs#jq nixpkgs#gnused nixpkgs#gnugrep \
+            -c bash scripts/update-pins.sh "$PWD"
+
+      - name: Run flake checks
+        run: |
+          nix build \
+            .#checks.x86_64-linux.lint \
+            .#checks.x86_64-linux.configuration \
+            .#checks.x86_64-linux.niri-config \
+            --no-link
+
+      - name: Prebuild NixOS system closure
+        run: |
+          nix build .#nixosConfigurations.nixos.config.system.build.toplevel --no-link
+
+      - name: Create or update Pull Request
+        if: ${{ github.event_name == 'schedule' || inputs.update_pins == true }}
+        uses: peter-evans/create-pull-request@v7
+        with:
+          branch: auto-update
+          delete-branch: true
+          commit-message: "update flake.lock and pinned packages"
+          title: "chore: update flake.lock and pinned packages"
+          body: |
+            Automated flake and pinned-package update built and verified in GitHub Actions.
+
+            - Checks (`lint`, `configuration`, `niri-config`) passed
+            - Full `nixosConfigurations.nixos` closure built (and pushed to Cachix if configured)

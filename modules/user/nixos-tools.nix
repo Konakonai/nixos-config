@@ -9,22 +9,34 @@
 let
   nh = lib.getExe pkgs.nh;
 
-  rebuild = pkgs.writeShellScriptBin "rebuild" ''
-    export PATH="/run/wrappers/bin:$PATH"
-    exec ${nh} os switch ${hostProfile.user.nixosConfigPath} "$@"
-  '';
+  prefetchHeavy = pkgs.writeShellApplication {
+    name = "prefetch-heavy";
+    runtimeInputs = [
+      pkgs.aria2
+      pkgs.nix
+      pkgs.python3
+    ];
+    text = ''
+      exec python3 ${../../scripts/prefetch-heavy.py} --flake ${lib.escapeShellArg hostProfile.user.nixosConfigPath} "$@"
+    '';
+  };
 
-  testbuild = pkgs.writeShellScriptBin "testbuild" ''
-    export PATH="/run/wrappers/bin:$PATH"
-    exec ${nh} os test ${hostProfile.user.nixosConfigPath} "$@"
-  '';
+  mkNhOsWrapper =
+    name: subcommand:
+    pkgs.writeShellScriptBin name ''
+      export PATH="/run/wrappers/bin:$PATH"
+      if [ "''${NO_PREFETCH_HEAVY:-0}" != "1" ]; then
+        ${lib.getExe prefetchHeavy} || true
+      fi
+      exec ${nh} os ${subcommand} ${hostProfile.user.nixosConfigPath} "$@"
+    '';
+
+  rebuild = mkNhOsWrapper "rebuild" "switch";
+  testbuild = mkNhOsWrapper "testbuild" "test";
 
   # For updates that swap glibc, systemd or PAM: a live switch leaves running
   # processes unable to load the new PAM modules, so activate on reboot.
-  bootbuild = pkgs.writeShellScriptBin "bootbuild" ''
-    export PATH="/run/wrappers/bin:$PATH"
-    exec ${nh} os boot ${hostProfile.user.nixosConfigPath} "$@"
-  '';
+  bootbuild = mkNhOsWrapper "bootbuild" "boot";
 
   # One entry point for everything flake.lock does not pin. Leaves the diff
   # uncommitted for review; packages with no feed to ask are listed for manual
@@ -32,10 +44,13 @@ let
   update-pins = pkgs.writeShellApplication {
     name = "update-pins";
     runtimeInputs = [
+      pkgs.coreutils
       pkgs.curl
       pkgs.flatpak
+      pkgs.gnugrep
       pkgs.gnused
       pkgs.jq
+      pkgs.nix
       pkgs.lilya.nix-update
     ];
     text = ''
@@ -96,6 +111,7 @@ in
     rebuild
     testbuild
     bootbuild
+    prefetchHeavy
     update-pins
     configDrift
   ];

@@ -93,6 +93,9 @@ in
 
   # Base shell, editor, and git/ssh helpers.
   programs.fish.enable = true;
+  # Enabling fish defaults documentation.man.cache.enable to true, which
+  # rescans 1,500+ man pages on every rebuild that adds or updates a package.
+  documentation.man.cache.enable = false;
   programs.vim = {
     enable = true;
     defaultEditor = true;

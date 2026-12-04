@@ -6,11 +6,25 @@
 
 {
   antigravity = pkgs.callPackage ./antigravity.nix { };
-  celluloid-gl = pkgs.celluloid.overrideAttrs (previous: {
-    preFixup = (previous.preFixup or "") + ''
-      gappsWrapperArgs+=(--set GSK_RENDERER gl)
+  # Wrap instead of overrideAttrs so pkgs.celluloid stays binary-cached.
+  celluloid-gl = pkgs.symlinkJoin {
+    name = "${pkgs.celluloid.name}-gl";
+    paths = [ pkgs.celluloid ];
+    nativeBuildInputs = [ pkgs.makeWrapper ];
+    postBuild = ''
+      rm "$out/bin/celluloid"
+      makeWrapper ${lib.getExe pkgs.celluloid} "$out/bin/celluloid" \
+        --set GSK_RENDERER gl
+      for f in "$out"/share/applications/*.desktop; do
+        [ -e "$f" ] || continue
+        target="$(readlink -f "$f")"
+        rm -f "$f"
+        substitute "$target" "$f" \
+          --replace-quiet "${pkgs.celluloid}/bin/celluloid" "$out/bin/celluloid"
+      done
     '';
-  });
+    meta = pkgs.celluloid.meta;
+  };
   codex-desktop = pkgs.callPackage ./codex-desktop.nix { inherit inputs; };
   computer-use-linux = pkgs.callPackage ./computer-use-linux.nix { };
   gemini-api = pkgs.callPackage ./gemini-api.nix { };

@@ -750,9 +750,11 @@ rules:
 - DOMAIN-KEYWORD,steamcontent,Steam
 - DOMAIN-KEYWORD,steampowered,Steam
 - DOMAIN-KEYWORD,steamcommunity,Steam
-# Nix binary caches and Snap artifacts would otherwise fall into GEOSITE,fastly
-# (Default Proxy) or MATCH, stalling large rebuild downloads.
+# Nix binary caches, channel tarballs, and Snap artifacts would otherwise fall
+# into GEOSITE,fastly (Default Proxy) or MATCH, stalling large rebuild downloads.
 - DOMAIN-SUFFIX,cache.nixos.org,Download
+- DOMAIN-SUFFIX,channels.nixos.org,Download
+- DOMAIN-SUFFIX,releases.nixos.org,Download
 - DOMAIN-SUFFIX,cachix.org,Download
 - DOMAIN-SUFFIX,api.snapcraft.io,Download
 - DOMAIN-SUFFIX,snapcraftcontent.com,Download
