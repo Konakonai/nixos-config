@@ -106,15 +106,16 @@ All imports are explicit—no `lib/` abstraction layer and no directory auto-sca
 ### Local Rebuild & Validation
 
 ```bash
-rebuild          # nh os switch
-testbuild        # nh os test (skip bootloader entry)
-bootbuild        # nh os boot (use instead of rebuild for glibc / systemd / PAM upgrades)
+rebuild          # prefetch-heavy + nh os switch (NO_PREFETCH_HEAVY=1 to skip)
+testbuild        # prefetch-heavy + nh os test (skip bootloader entry)
+bootbuild        # prefetch-heavy + nh os boot (use instead of rebuild for glibc / systemd / PAM upgrades)
+prefetch-heavy   # pull missing large fetchurl installers via aria2c into /nix/store
 
 nix fmt
 nix flake check --no-build --no-update-lock-file
 nix build .#checks.x86_64-linux.{configuration,lint,niri-config} --no-link
 
-update-pins      # flake update + nix-update pinned pkgs + flatpak update (leaves diff uncommitted)
+update-pins      # parallel flake update + version-probed nix-update + flatpak update (leaves diff uncommitted)
 config-drift noctalia|zed   # inspect GUI overrides vs Nix default layer
 ```
 

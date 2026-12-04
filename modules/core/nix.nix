@@ -1,4 +1,9 @@
-{ config, hostProfile, ... }:
+{
+  config,
+  hostProfile,
+  lib,
+  ...
+}:
 
 let
   encryptedGithubAccessTokenConfig = ../../secrets/nix-github-access-token.conf.age;
@@ -14,35 +19,43 @@ in
     symlink = false;
   };
 
+  # Manage all substituters in one ordered list below so niri-flake does not
+  # prepend duplicate niri-epireyn.cachix.org entries ahead of domestic mirrors.
+  niri-flake.cache.enable = false;
+
   nix.settings = {
     experimental-features = [
       "nix-command"
       "flakes"
     ];
 
-    substituters = [
-      "https://mirror.sjtu.edu.cn/nix-channels/store"
+    # CERNET-peered mirrors first (measured ~54 MB/s USTC, ~16 MB/s TUNA vs
+    # <1 MB/s SJTU), then upstream cache.nixos.org for brand-new paths not yet
+    # mirrored, then project cachix caches. mkForce drops the duplicate trailing
+    # https://cache.nixos.org/ default.
+    substituters = lib.mkForce [
       "https://mirrors.ustc.edu.cn/nix-channels/store"
+      "https://mirrors.tuna.tsinghua.edu.cn/nix-channels/store"
       "https://cache.nixos.org"
-      "https://niri.cachix.org"
+      "https://niri-epireyn.cachix.org"
       "https://noctalia.cachix.org"
     ];
 
-    trusted-public-keys = [
+    trusted-public-keys = lib.mkForce [
       "cache.nixos.org-1:6NCHdD59X431o0gWypbMrAURkbJ16ZPMQFGspcDShjY="
-      "niri.cachix.org-1:WvPHH8MAB75+grGROmO1CwMgxMO47J3AaOEGg3RL0c0="
+      "niri-epireyn.cachix.org-1:tlVyFN7CtsDT+ZcLPS+ekFWeT1X6X4OqvWqbBMyIzFA="
       "noctalia.cachix.org-1:pCOR47nnMEo5thcxNDtzWpOxNFQsBRglJzxWPp3dkU4="
     ];
 
-    # mirror.sjtu.edu.cn drops large NAR transfers mid-stream with HTTP/2
-    # framing errors; HTTP/1.1 sustains ~2 MB/s without resets.
-    http2 = false;
     # Fail fast on hung mirrors/streams instead of blocking 300s per path.
     connect-timeout = 10;
     stalled-download-timeout = 30;
     # Cap concurrent substituter HTTP connections (default 25) so mirrors like
     # USTC don't drop TLS handshakes and streams don't starve on cellular links.
     http-connections = 8;
+    # Don't let a single transient proxy TLS EOF on cachix negative-cache a
+    # miss for the default 3600s and force a 10-minute local C++/Rust compile.
+    narinfo-cache-negative-ttl = 60;
   };
 
   # Fixed-output `fetchurl` builders read NIX_CURL_FLAGS from nix-daemon's

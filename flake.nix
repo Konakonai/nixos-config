@@ -45,15 +45,12 @@
       inputs.home-manager.follows = "home-manager";
     };
 
-    niri = {
-      url = "github:epireyn/niri-flake";
-      inputs.nixpkgs.follows = "nixpkgs";
-    };
+    # Keep niri and noctalia on their own nixpkgs locks so their packages match
+    # niri-epireyn.cachix.org and noctalia.cachix.org instead of compiling Rust
+    # and C++23 locally whenever our nixpkgs moves ahead.
+    niri.url = "github:epireyn/niri-flake";
 
-    noctalia = {
-      url = "github:noctalia-dev/noctalia";
-      inputs.nixpkgs.follows = "nixpkgs";
-    };
+    noctalia.url = "github:noctalia-dev/noctalia";
 
     millennium-src = {
       url = "github:SteamClientHomebrew/Millennium";
@@ -68,11 +65,11 @@
       inputs.millennium-src.follows = "millennium-src";
     };
 
-    # Phone link (notifications, clipboard, files, mirroring). Upstream ships
-    # its own flake; its nixpkgs is only Qt/Rust toolchain, so follow ours.
+    # Phone link (notifications, clipboard, files, mirroring). Keep its own
+    # nixpkgs lock so routine system nixpkgs updates don't trigger a full
+    # Rust + Qt6 recompile when nectarlink itself did not change.
     nectarlink = {
       url = "github:thtbee/nectarlink";
-      inputs.nixpkgs.follows = "nixpkgs";
       inputs.flake-utils.follows = "flake-utils";
     };
 
@@ -117,6 +114,12 @@
     let
       hostProfile = import ./hosts/lilya-thinkbook;
       lilyaTheme = import ./modules/shared/theme-settings.nix;
+      # Standalone pkgs for `packages` / `formatter` so `nix eval .#<pkg>` and
+      # `nix-update --flake` don't evaluate the full NixOS + Home Manager graph.
+      localPkgs = import nixpkgs {
+        system = "x86_64-linux";
+        config.allowUnfree = true;
+      };
     in
     rec {
       checks.x86_64-linux = import ./checks {
@@ -126,11 +129,25 @@
 
       # Local packages, exposed so `nix-update --flake <name>` can bump the
       # hand-pinned binaries (see README).
-      packages.x86_64-linux = nixpkgs.lib.filterAttrs (
-        _: nixpkgs.lib.isDerivation
-      ) nixosConfigurations.nixos.pkgs.lilya;
+      packages.x86_64-linux = nixpkgs.lib.filterAttrs (_: nixpkgs.lib.isDerivation) (
+        import ./pkgs {
+          pkgs = localPkgs;
+          inherit inputs;
+          lib = nixpkgs.lib;
+        }
+      );
 
-      formatter.x86_64-linux = nixosConfigurations.nixos.pkgs.nixfmt-tree;
+      # Lightweight target list for scripts/prefetch-heavy.py so routine
+      # rebuilds inspect missing multi-hundred-MiB fetchurl installers in ~1s
+      # without double-evaluating the full NixOS + Home Manager module graph.
+      legacyPackages.x86_64-linux.prefetchTargets = [
+        packages.x86_64-linux.antigravity
+        packages.x86_64-linux.codex-desktop
+        packages.x86_64-linux.wiiu-downloader
+        inputs.claude-desktop.packages.x86_64-linux.claude-desktop
+      ];
+
+      formatter.x86_64-linux = localPkgs.nixfmt-tree;
 
       nixosConfigurations.nixos = nixpkgs.lib.nixosSystem {
         system = "x86_64-linux";

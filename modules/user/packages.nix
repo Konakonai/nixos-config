@@ -31,18 +31,7 @@ in
     aria2
     zip
     sshfs
-    # nixpkgs' primp 2.0.1 fails to build: its vendored zstd-sys probes
-    # libzstd via pkg-config, and aws-lc-sys is told to use a system AWS-LC,
-    # but the derivation provides none of them. Drop once nixpkgs fixes it.
-    (python3Packages.ddgs.override {
-      primp = python3Packages.primp.overridePythonAttrs (previous: {
-        nativeBuildInputs = previous.nativeBuildInputs ++ [ pkg-config ];
-        buildInputs = (previous.buildInputs or [ ]) ++ [
-          zstd
-          aws-lc
-        ];
-      });
-    })
+    python3Packages.ddgs
     nh
     nvd
     lilya.nix-update
@@ -91,11 +80,7 @@ in
     obsidian
     pavucontrol
     resources
-    # nixpkgs' cargoSetupHook now sets AWS_LC_SYS_USE_SYSTEM=1, but
-    # splayer-next does not provide aws-lc. Drop once nixpkgs fixes it.
-    (splayer-next.overrideAttrs (previous: {
-      buildInputs = previous.buildInputs ++ [ aws-lc ];
-    }))
+    splayer-next
     thunderbird
     zoom-us
   ];

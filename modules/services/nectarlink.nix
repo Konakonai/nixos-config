@@ -8,6 +8,11 @@
 }:
 
 let
+  # Pull nectarlink's build/runtime overrides from its own nixpkgs lock so Qt6
+  # ABI matches upstream's derivation and routine system nixpkgs updates don't
+  # trigger a full Rust + Qt6 rebuild.
+  nectarPkgs = inputs.nectarlink.inputs.nixpkgs.legacyPackages.${pkgs.stdenv.hostPlatform.system};
+
   # ffmpeg 8 without NVIDIA support. 8: h264.rs only knows libavcodec <= 62
   # (nixpkgs' default ffmpeg 9 ships 63), and linux_video_codec.cpp (hardware
   # encode/decode) dlopen()s the major of the headers it was compiled
@@ -15,7 +20,7 @@ let
   # software. No NVIDIA: with it the hardware decoder picks CUDA first and its
   # startup HEVC probe keeps the dGPU awake (on battery too); VA-API on the
   # iGPU (LIBVA_DRIVER_NAME=iHD) stays the only hardware path.
-  ffmpeg = pkgs.ffmpeg_8.override {
+  ffmpeg = nectarPkgs.ffmpeg_8.override {
     withCuda = false;
     withCudaLLVM = false;
     withNvcodec = false;
@@ -38,28 +43,28 @@ let
     inputs.nectarlink.packages.${pkgs.stdenv.hostPlatform.system}.default.overrideAttrs
       (old: {
         patches = (old.patches or [ ]) ++ [ ../../patches/nectarlink-wayland-layer-shell.patch ];
-        nativeBuildInputs = old.nativeBuildInputs ++ [ pkgs.patchelf ];
-        # nixpkgs' cargoUseSystemLibs hook now sets AWS_LC_SYS_USE_SYSTEM=1 and
-        # LIBSQLITE3_SYS_USE_PKG_CONFIG=1, while upstream's flake.nix does not
-        # yet list aws-lc or sqlite in buildInputs.
+        nativeBuildInputs = old.nativeBuildInputs ++ [ nectarPkgs.patchelf ];
+        # nixpkgs' cargoUseSystemLibs hook sets AWS_LC_SYS_USE_SYSTEM=1 and
+        # LIBSQLITE3_SYS_USE_PKG_CONFIG=1 on newer nixpkgs, while upstream's
+        # flake.nix does not yet list aws-lc or sqlite in buildInputs.
         buildInputs =
           (map (p: if lib.hasPrefix "ffmpeg" (p.pname or "") then ffmpeg else p) old.buildInputs)
+          ++ lib.optionals (nectarPkgs ? aws-lc) [ nectarPkgs.aws-lc ]
           ++ [
-            pkgs.aws-lc
-            pkgs.sqlite
-            pkgs.kdePackages.layer-shell-qt
+            nectarPkgs.sqlite
+            nectarPkgs.kdePackages.layer-shell-qt
           ];
         postFixup = ''
           patchelf --add-rpath "${
             lib.makeLibraryPath [
-              pkgs.libGL
-              pkgs.vulkan-loader
-              pkgs.libx11
-              pkgs.libxkbcommon
-              pkgs.libxtst
+              nectarPkgs.libGL
+              nectarPkgs.vulkan-loader
+              nectarPkgs.libx11
+              nectarPkgs.libxkbcommon
+              nectarPkgs.libxtst
               ffmpeg
-              pkgs.openh264
-              pkgs.lame
+              nectarPkgs.openh264
+              nectarPkgs.lame
             ]
           }" $out/bin/.nectarlink-desktop-wrapped
         '';
