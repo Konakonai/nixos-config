@@ -42,10 +42,10 @@ jobs:
             access-tokens = github.com=${{ secrets.GITHUB_TOKEN }}
 
       - name: Setup personal Cachix cache (optional)
-        if: ${{ vars.CACHIX_NAME != '' && secrets.CACHIX_AUTH_TOKEN != '' }}
+        if: ${{ secrets.CACHIX_AUTH_TOKEN != '' }}
         uses: cachix/cachix-action@v16
         with:
-          name: ${{ vars.CACHIX_NAME }}
+          name: ${{ vars.CACHIX_NAME || 'nononix' }}
           authToken: ${{ secrets.CACHIX_AUTH_TOKEN }}
 
       - name: Update flake.lock and pinned packages
