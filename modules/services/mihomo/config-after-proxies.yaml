@@ -395,6 +395,8 @@ rules:
 - DOMAIN-KEYWORD,checkip,Default Proxy
 - DOMAIN-SUFFIX,apple.com.cn,Apple
 - DOMAIN-SUFFIX,files.oaiusercontent.com,Download
+- AND,((NETWORK,UDP),(DST-PORT,443),(GEOSITE,youtube)),REJECT
+- AND,((NETWORK,UDP),(DST-PORT,443),(GEOSITE,google)),REJECT
 - DOMAIN-SUFFIX,googleapis.cn,Google
 - DOMAIN-SUFFIX,ggpht.com,Google
 - DOMAIN-SUFFIX,az764295.vo.msecnd.net,Express

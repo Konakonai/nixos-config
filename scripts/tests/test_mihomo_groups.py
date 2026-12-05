@@ -52,6 +52,13 @@ class ProxyGroupTest(unittest.TestCase):
         self.assertIn("TR-URnetwork", self.by_name["Google"]["proxies"])
         self.assertIn("TR-URnetwork", self.by_name["Streaming"]["proxies"])
 
+    def test_google_and_youtube_quic_rejected_before_routing(self):
+        rules = yaml.safe_load(AFTER.read_text())["rules"]
+        yt_quic = "AND,((NETWORK,UDP),(DST-PORT,443),(GEOSITE,youtube)),REJECT"
+        gg_quic = "AND,((NETWORK,UDP),(DST-PORT,443),(GEOSITE,google)),REJECT"
+        self.assertLess(rules.index(yt_quic), rules.index("GEOSITE,youtube,Streaming"))
+        self.assertLess(rules.index(gg_quic), rules.index("DOMAIN-SUFFIX,google.com,Google"))
+
     def test_normal_rate_us_nodes_precede_auto_for_downloads(self):
         self.assertEqual(self.by_name["Download-Auto"]["proxies"][0], "US")
 
