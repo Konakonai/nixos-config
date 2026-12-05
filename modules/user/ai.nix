@@ -85,6 +85,7 @@ let
     runtimeInputs = [
       pkgs.coreutils
       pkgs.findutils
+      pkgs.gnugrep
       pkgs.sway
       pkgs.util-linux
       wlroots-bridge

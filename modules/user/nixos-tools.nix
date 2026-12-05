@@ -21,20 +21,42 @@ let
     '';
   };
 
+  switchGuard = ../../scripts/switch-guard.py;
+
   mkNhOsWrapper =
-    name: subcommand:
+    name: subcommand: guarded:
     pkgs.writeShellScriptBin name ''
+      set -euo pipefail
       export PATH="/run/wrappers/bin:$PATH"
       if [ "''${NO_PREFETCH_HEAVY:-0}" != "1" ]; then
         ${lib.getExe prefetchHeavy} || true
       fi
-      exec ${nh} os ${subcommand} ${hostProfile.user.nixosConfigPath} "$@"
+      ${
+        if guarded then
+          ''
+            tmp="$(${pkgs.coreutils}/bin/mktemp -d)"
+            trap '${pkgs.coreutils}/bin/rm -rf "$tmp"' EXIT
+            ${nh} os build -o "$tmp/result" ${hostProfile.user.nixosConfigPath} "$@"
+            if [ ! -e "$tmp/result" ]; then
+              exit 0
+            fi
+            ${pkgs.python3}/bin/python3 ${switchGuard} --current /run/current-system --next "$tmp/result"
+            target="$(${pkgs.coreutils}/bin/readlink -f "$tmp/result")"
+            ${pkgs.coreutils}/bin/rm -rf "$tmp"
+            trap - EXIT
+            exec ${nh} os ${subcommand} "$target"
+          ''
+        else
+          ''
+            exec ${nh} os ${subcommand} ${hostProfile.user.nixosConfigPath} "$@"
+          ''
+      }
     '';
 
-  rebuild = mkNhOsWrapper "rebuild" "switch";
-  testbuild = mkNhOsWrapper "testbuild" "test";
+  rebuild = mkNhOsWrapper "rebuild" "switch" true;
+  testbuild = mkNhOsWrapper "testbuild" "test" true;
 
-  bootbuild = mkNhOsWrapper "bootbuild" "boot";
+  bootbuild = mkNhOsWrapper "bootbuild" "boot" false;
 
   update-pins = pkgs.writeShellApplication {
     name = "update-pins";

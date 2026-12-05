@@ -5,22 +5,31 @@ ENV_FILE="$STATE_DIR/env"
 PID_FILE="$STATE_DIR/sway.pid"
 LOG_FILE="$STATE_DIR/sway.log"
 CONF_FILE="$STATE_DIR/sway.conf"
+BROWSER_PID_FILE="$STATE_DIR/browser.pid"
+BROWSER_LOG_FILE="$STATE_DIR/browser.log"
 
 usage() {
   cat <<'EOF'
 Usage: sway-sandbox <command> [args...]
 
 Commands:
-  start [--resolution WxH]   Start an isolated headless Sway compositor (default: 1920x1080)
-  stop                       Stop the sandbox Sway compositor and clean up state
-  status                     Show sandbox status and socket paths
-  run <cmd...>               Run a GUI command inside the sandbox Sway session
-  bridge <args...>           Run wlroots-bridge targeted at the sandbox Sway session
+  start [--resolution WxH]                 Start an isolated headless Sway compositor (default: 1920x1080)
+  stop                                     Stop the sandbox compositor, tracked browser, and clean up state
+  status                                   Show sandbox status and socket paths
+  run <cmd...>                             Run a GUI command inside the sandbox Sway session
+  run-bg [--log FILE] <cmd...>             Launch a detached GUI command via setsid (survives subshell exit)
+  opencli-browser [--timeout SEC]          Ensure opencli browser bridge is connected via headless brave-origin
+  bridge <args...>                         Run wlroots-bridge targeted at the sandbox Sway session
 EOF
 }
 
+is_pid_running() {
+  local pid_file="$1"
+  [ -f "$pid_file" ] && kill -0 "$(cat "$pid_file")" 2>/dev/null
+}
+
 is_running() {
-  [ -f "$PID_FILE" ] && kill -0 "$(cat "$PID_FILE")" 2>/dev/null
+  is_pid_running "$PID_FILE"
 }
 
 load_env() {
@@ -62,15 +71,13 @@ xwayland disable
 output HEADLESS-1 resolution $resolution position 0 0
 EOF
 
-  (
-    unset WAYLAND_DISPLAY
-    export XDG_RUNTIME_DIR="$STATE_DIR/runtime"
-    export WLR_BACKENDS=headless
-    export WLR_LIBINPUT_NO_DEVICES=1
-    export WLR_RENDERER="${SWAY_SANDBOX_RENDERER:-pixman}"
-    export SWAYSOCK="$STATE_DIR/runtime/sway-ipc.sock"
-    exec setsid sway -c "$CONF_FILE" </dev/null
-  ) >"$LOG_FILE" 2>&1 &
+  env -u WAYLAND_DISPLAY \
+    XDG_RUNTIME_DIR="$STATE_DIR/runtime" \
+    WLR_BACKENDS=headless \
+    WLR_LIBINPUT_NO_DEVICES=1 \
+    WLR_RENDERER="${SWAY_SANDBOX_RENDERER:-pixman}" \
+    SWAYSOCK="$STATE_DIR/runtime/sway-ipc.sock" \
+    setsid sway -c "$CONF_FILE" </dev/null >"$LOG_FILE" 2>&1 &
   local pid=$!
   echo "$pid" >"$PID_FILE"
 
@@ -109,15 +116,11 @@ EOF
   cmd_status
 }
 
-cmd_stop() {
-  if [ -f "$ENV_FILE" ]; then
-    # shellcheck disable=SC1090
-    source "$ENV_FILE" || true
-    SWAYSOCK="${SANDBOX_SWAYSOCK:-}" swaymsg exit >/dev/null 2>&1 || true
-  fi
-  if is_running; then
+stop_pid_file() {
+  local pid_file="$1"
+  if is_pid_running "$pid_file"; then
     local pid
-    pid="$(cat "$PID_FILE")"
+    pid="$(cat "$pid_file")"
     kill "$pid" 2>/dev/null || true
     for _ in $(seq 1 20); do
       kill -0 "$pid" 2>/dev/null || break
@@ -125,6 +128,16 @@ cmd_stop() {
     done
     kill -9 "$pid" 2>/dev/null || true
   fi
+}
+
+cmd_stop() {
+  stop_pid_file "$BROWSER_PID_FILE"
+  if [ -f "$ENV_FILE" ]; then
+    # shellcheck disable=SC1090
+    source "$ENV_FILE" || true
+    SWAYSOCK="${SANDBOX_SWAYSOCK:-}" swaymsg exit >/dev/null 2>&1 || true
+  fi
+  stop_pid_file "$PID_FILE"
   rm -rf "$STATE_DIR"
   echo "sway-sandbox stopped"
 }
@@ -155,6 +168,97 @@ cmd_run() {
     exec "$@"
 }
 
+cmd_run_bg() {
+  local log_file="$STATE_DIR/app.log"
+  while [ $# -gt 0 ]; do
+    case "$1" in
+      --log)
+        log_file="$2"
+        shift 2
+        ;;
+      --)
+        shift
+        break
+        ;;
+      *)
+        break
+        ;;
+    esac
+  done
+  if [ $# -eq 0 ]; then
+    echo "Usage: sway-sandbox run-bg [--log FILE] <cmd...>" >&2
+    exit 2
+  fi
+  load_env
+  env \
+    XDG_RUNTIME_DIR="$SANDBOX_RUNTIME_DIR" \
+    WAYLAND_DISPLAY="$SANDBOX_WAYLAND_DISPLAY" \
+    SWAYSOCK="$SANDBOX_SWAYSOCK" \
+    MOZ_ENABLE_WAYLAND=1 \
+    QT_QPA_PLATFORM=wayland \
+    ELECTRON_OZONE_PLATFORM_HINT=wayland \
+    setsid "$@" </dev/null >"$log_file" 2>&1 &
+  local pid=$!
+  echo "pid=$pid log=$log_file"
+}
+
+opencli_connected() {
+  opencli doctor 2>/dev/null | grep -q '"extensionConnected":true'
+}
+
+cmd_opencli_browser() {
+  local timeout_sec=30
+  local browser_bin="${SWAY_SANDBOX_BROWSER:-brave-origin}"
+  while [ $# -gt 0 ]; do
+    case "$1" in
+      --timeout)
+        timeout_sec="$2"
+        shift 2
+        ;;
+      *)
+        echo "Unknown option: $1" >&2
+        usage >&2
+        exit 2
+        ;;
+    esac
+  done
+
+  if opencli_connected; then
+    echo "extensionConnected=true source=existing"
+    return 0
+  fi
+
+  cmd_start >/dev/null
+  load_env
+  if ! is_pid_running "$BROWSER_PID_FILE"; then
+    env \
+      XDG_RUNTIME_DIR="$SANDBOX_RUNTIME_DIR" \
+      WAYLAND_DISPLAY="$SANDBOX_WAYLAND_DISPLAY" \
+      SWAYSOCK="$SANDBOX_SWAYSOCK" \
+      ELECTRON_OZONE_PLATFORM_HINT=wayland \
+      setsid "$browser_bin" --no-first-run --no-default-browser-check </dev/null >"$BROWSER_LOG_FILE" 2>&1 &
+    echo $! >"$BROWSER_PID_FILE"
+  fi
+
+  local deadline=$((SECONDS + timeout_sec))
+  while [ "$SECONDS" -lt "$deadline" ]; do
+    if opencli_connected; then
+      echo "extensionConnected=true source=sandbox pid=$(cat "$BROWSER_PID_FILE") log=$BROWSER_LOG_FILE"
+      return 0
+    fi
+    if ! is_pid_running "$BROWSER_PID_FILE"; then
+      echo "browser exited before opencli connected; log:" >&2
+      cat "$BROWSER_LOG_FILE" >&2 || true
+      return 1
+    fi
+    sleep 1
+  done
+
+  echo "timed out waiting for opencli extensionConnected=true after ${timeout_sec}s; log:" >&2
+  cat "$BROWSER_LOG_FILE" >&2 || true
+  return 1
+}
+
 cmd_bridge() {
   load_env
   XDG_RUNTIME_DIR="$SANDBOX_RUNTIME_DIR" \
@@ -170,6 +274,8 @@ case "$subcmd" in
   stop) cmd_stop ;;
   status) cmd_status ;;
   run) cmd_run "$@" ;;
+  run-bg) cmd_run_bg "$@" ;;
+  opencli-browser) cmd_opencli_browser "$@" ;;
   bridge) cmd_bridge "$@" ;;
   -h|--help|"") usage ;;
   *)
