@@ -10,6 +10,7 @@ AFTER = ROOT / "modules/services/mihomo/config-after-proxies.yaml"
 
 PROVIDER = "glados"
 FIXED_IP_PROVIDER = "glados-fixed-ip"
+URNETWORK_TR_PROVIDER = "urnetwork-tr"
 BUILTINS = {"DIRECT", "REJECT"}
 STATIC_NODES = {"JP-Azure", "IN-NexIP-Sticky", "IN-NexIP-Rotating"}
 
@@ -33,13 +34,23 @@ class ProxyGroupTest(unittest.TestCase):
     def test_filters_only_on_provider_groups(self):
         for group in self.groups:
             if "use" in group:
-                provider = FIXED_IP_PROVIDER if group["name"] in {
-                    "US Fixed IP", "TW Fixed IP", "JP Fixed IP"
-                } else PROVIDER
+                if group["name"] in {"US Fixed IP", "TW Fixed IP", "JP Fixed IP"}:
+                    provider = FIXED_IP_PROVIDER
+                elif group["name"] == "TR-URnetwork":
+                    provider = URNETWORK_TR_PROVIDER
+                else:
+                    provider = PROVIDER
                 self.assertEqual(group["use"], [provider], group["name"])
                 re.compile(group["filter"])
             else:
                 self.assertNotIn("filter", group, group["name"])
+
+    def test_urnetwork_turkey_group_wired_into_google_and_streaming(self):
+        tr_group = self.by_name["TR-URnetwork"]
+        self.assertEqual(tr_group["type"], "fallback")
+        self.assertEqual(tr_group["use"], [URNETWORK_TR_PROVIDER])
+        self.assertIn("TR-URnetwork", self.by_name["Google"]["proxies"])
+        self.assertIn("TR-URnetwork", self.by_name["Streaming"]["proxies"])
 
     def test_normal_rate_us_nodes_precede_auto_for_downloads(self):
         self.assertEqual(self.by_name["Download-Auto"]["proxies"][0], "US")

@@ -1,0 +1,7 @@
+urnetwork-tr:
+  type: file
+  path: /var/lib/urnetwork-tr/provider.yaml
+  health-check:
+    enable: true
+    url: https://www.gstatic.com/generate_204
+    interval: 300

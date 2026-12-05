@@ -40,6 +40,7 @@ proxy-groups:
   - JP Fixed IP
   - TW Fixed IP
   - JP-Azure
+  - TR-URnetwork
   use:
   - glados
   filter: -Fixed-|^(JP|SG)-Express-X5-
@@ -48,6 +49,7 @@ proxy-groups:
   proxies:
   - Express
   - Download
+  - TR-URnetwork
   use:
   - glados
   filter: -Fixed-|-Balancer-|^Balancer-
@@ -162,6 +164,14 @@ proxy-groups:
   - glados-fixed-ip
   filter: ^JP-Fixed-
   url: https://www.google.com/generate_204
+- name: TR-URnetwork
+  type: fallback
+  hidden: true
+  use:
+  - urnetwork-tr
+  filter: ^TR-UR-
+  url: https://www.google.com/generate_204
+  interval: 300
 - name: US
   type: url-test
   hidden: true
