@@ -93,56 +93,6 @@ let
     text = builtins.readFile ../../scripts/sway-sandbox.sh;
   };
 
-  wlrootsBridgeSkill = ''
-    ---
-    name: wlroots-bridge
-    description: >-
-      Control a wlroots Wayland compositor (such as an isolated headless Sway
-      sandbox via sway-sandbox, or Sway/Hyprland/Niri) using the pure-Rust
-      wlroots-bridge CLI over Wayland virtual-pointer, virtual-keyboard,
-      screencopy, and foreign-toplevel protocols.
-    ---
-
-    # wlroots-bridge & sway-sandbox
-
-    Use `sway-sandbox` + `wlroots-bridge` when you need an **isolated Wayland
-    desktop sandbox** that does not hijack the user's host Niri cursor or window
-    focus, or when you want stateless Wayland-native screenshot/input control.
-
-    ## Isolated Headless Sway Workflow
-
-    1. Start the sandbox (defaults to `1920x1080`):
-       ```bash
-       sway-sandbox start
-       # or: sway-sandbox start --resolution 1280x800
-       ```
-    2. Launch a GUI app inside the sandbox in the background:
-       ```bash
-       sway-sandbox run <app> >/tmp/sandbox-app.log 2>&1 &
-       ```
-    3. Verify compositor protocols and capture screenshots / control input:
-       ```bash
-       sway-sandbox bridge doctor
-       sway-sandbox bridge screens
-       sway-sandbox bridge windows
-       sway-sandbox bridge screenshot | jq -r .base64 | base64 -d > /tmp/sandbox.jpg
-       sway-sandbox bridge pointer-click --x 640 --y 400 --button left --count 1
-       sway-sandbox bridge pointer-scroll --x 640 --y 400 --dy 5
-       sway-sandbox bridge type --text "hello"
-       sway-sandbox bridge key-sequence --keys "ctrl+l"
-       ```
-    4. Stop the sandbox when finished:
-       ```bash
-       sway-sandbox stop
-       ```
-
-    ## Notes
-
-    - `wlroots-bridge` outputs one JSON object/array on stdout per command.
-    - `screenshot` and `zoom` return JSON with a `base64` JPEG field; decode it to a file and inspect with `read_file` instead of printing raw base64.
-    - Check `wlroots-bridge --help` or `wlroots-bridge <subcommand> --help` for exact flags.
-  '';
-
   cuPackageDir = "${computer-use-linux}/share/computer-use-linux";
   cuSkillsDir = "${cuPackageDir}/skills/computer-use-linux";
 
@@ -214,7 +164,6 @@ in
 
       ".pi/agent/extensions/computer-use-linux".source = cuPackageDir;
       ".pi/agent/skills/computer-use-linux".source = cuSkillsDir;
-      ".pi/agent/skills/wlroots-bridge/SKILL.md".text = wlrootsBridgeSkill;
 
       ".gemini/config/plugins/computer-use-linux/plugin.json".text = builtins.toJSON {
         name = "computer-use-linux";
@@ -234,7 +183,6 @@ in
         source = cuSkillsDir;
         recursive = true;
       };
-      ".gemini/config/skills/wlroots-bridge/SKILL.md".text = wlrootsBridgeSkill;
 
       ".gemini/config/plugins/opencli/plugin.json".text = builtins.toJSON {
         name = "opencli";

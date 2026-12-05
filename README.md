@@ -97,7 +97,7 @@ All imports are explicit—no `lib/` abstraction layer and no directory auto-sca
 - **Media & Music Pipelines** — Quark cloud drive mounted via `OpenList → rclone → ~/Mounts/OpenList` for local user-scoped Jellyfin (exposed only on Wi-Fi and `tailscale0`); `beets` + `zhlyrics` organizes `~/Music`, `music-sync` mirrors to Shanghai Navidrome, and `music-discover` builds a weekly discovery page.
 - **External Windows Passthrough VM** — `libvirt`/QEMU whole-disk USB passthrough with udev permissions (`UDISKS_AUTO=0`) and a safe launcher that refuses to boot while the disk is mounted on the host.
 - **AI Toolchain & Background Computer Use** — Consolidated in [modules/user/ai.nix](modules/user/ai.nix): Antigravity, Claude Desktop (Electron 44 + `claude-cu-desk` headless Sway display), Codex Desktop (`nix-ld` + `ydotool`), `wlroots-bridge` + `sway-sandbox`, OpenCLI, `claude-token-band`, the [Lanner](https://github.com/Konakonai/lanner) usage monitor (token cost, speed and quota across agents), and the `gemini-frontend-design` skill (Claude Code + Antigravity).
-- **Automated Regression Checks** — `statix`, `deadnix`, `nixfmt`, Python unit tests for hardware/proxy scripts & Mihomo rule reachability, plus `niri validate` on generated KDL.
+- **Automated Regression Checks** — `statix`, `deadnix`, `nixfmt`, `shellcheck`, repo hygiene & ownership checks (`scripts/check-repo-hygiene.py`), offline `mihomo -t` + Python unit tests (`scripts/tests/`), plus `niri validate` on generated KDL.
 
 ---
 
@@ -106,9 +106,9 @@ All imports are explicit—no `lib/` abstraction layer and no directory auto-sca
 ### Local Rebuild & Validation
 
 ```bash
-rebuild          # prefetch-heavy + nh os switch (NO_PREFETCH_HEAVY=1 to skip)
-testbuild        # prefetch-heavy + nh os test (skip bootloader entry)
-bootbuild        # prefetch-heavy + nh os boot (use instead of rebuild for glibc / systemd / PAM upgrades)
+rebuild          # prefetch-heavy + switch-guard (blocks live glibc/systemd/PAM switch) + nh os switch
+testbuild        # prefetch-heavy + switch-guard + nh os test (skip bootloader entry)
+bootbuild        # prefetch-heavy + nh os boot (for glibc / systemd / PAM upgrades)
 prefetch-heavy   # pull missing large fetchurl installers via aria2c into /nix/store
 
 nix fmt
@@ -165,7 +165,7 @@ Not tracked in Git: `~/.config/age/mihomo.txt` (age identity and root of trust f
 <details>
 <summary><b>Mihomo config assembly, subscriptions &amp; fallback routing</b></summary>
 
-- `/run/mihomo/config.yaml` is assembled from `config-before-proxies.yaml` + decrypted `secrets/mihomo-proxies.yaml.age` + `config-after-proxies.yaml` + `config-extra-providers.yaml`; changing any of them restarts `mihomo`. Validate rule edits with `mihomo -t` and `.#checks.x86_64-linux.configuration` (`scripts/tests/test_mihomo_*.py`).
+- `/run/mihomo/config.yaml` is assembled from `config-before-proxies.yaml` + decrypted `secrets/mihomo-proxies.yaml.age` + `config-after-proxies.yaml` + `config-extra-providers.yaml`; changing any of them restarts `mihomo`. `.#checks.x86_64-linux.configuration` runs both `scripts/tests/test_mihomo_*.py` and offline `mihomo -t`.
 - `urnetwork-tr-picker.timer` (every 30 min; manual CLI: `ur-tr-pick [--status|--force]`) uses `secrets/urnetwork-api-key.age` to maintain a Turkey URnetwork hosted proxy passing IPPure (`fraudScore < 50`) and Google/YouTube `TR` geo checks, writes `/var/lib/urnetwork-tr/provider.yaml` (`0640 root:urnetwork-tr`, mounted into `mihomo` via `BindReadOnlyPaths` + `SAFE_PATHS`), and hot-reloads the `urnetwork-tr` provider (`TR-URnetwork` group wired into `Google` and `Streaming`).
 - Subscription nodes come from the encrypted `glados` proxy-provider (refreshed every 12 h via the `Subscription` fallback chain: `Default Proxy` → self-hosted `JP-Azure` / `DIRECT` / `IN-NexIP-Sticky`) and are cached in `/var/lib/private/mihomo/proxy_providers/`.
 - `Auto` falls back to `JP-Azure` (zero idle traffic; see [docs/backup-vps.md](docs/backup-vps.md)) if GLaDOS is completely unreachable.
@@ -177,7 +177,7 @@ Not tracked in Git: `~/.config/age/mihomo.txt` (age identity and root of trust f
 <summary><b>Background Computer Use (<code>claude-cu-desk</code> &amp; <code>sway-sandbox</code>)</b></summary>
 
 - **Claude Desktop background display**: `claude-cu-desk` starts a headless Sway (`WLR_RENDERER=pixman`, never wakes the dGPU) under the user's `$XDG_RUNTIME_DIR` (normally `wayland-2`). Pick it under *Settings → Extra → Community Features*. When enabled while stopped, Computer Use refuses rather than falling back to the main desktop. Stop with `claude-cu-desk stop`; launch apps onto it with `claude-cu-run <cmd>` (use `foot` for terminals—`kitty` does not receive input there).
-- **Isolated agent sandbox**: `sway-sandbox` (`scripts/sway-sandbox.sh`) spins up a fully isolated headless Sway paired with `wlroots-bridge` for stateless Wayland-native screenshots and input without touching the host Niri focus.
+- **Isolated agent sandbox**: `sway-sandbox` (`scripts/sway-sandbox.sh`) spins up a fully isolated headless Sway paired with `wlroots-bridge` (`start`, `run`, `run-bg`, `opencli-browser`, `bridge`, `stop`) for stateless Wayland-native screenshots, input, and headless `brave-origin` without touching the host Niri focus.
 
 </details>
 
