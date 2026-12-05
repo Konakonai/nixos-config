@@ -72,3 +72,14 @@ class DnsLeakPreventionTest(unittest.TestCase):
         keys = list(policy)
         self.assertLess(keys.index("+.cumt.edu.cn"), keys.index("geosite:cn"))
         self.assertEqual(policy["+.cumt.edu.cn"], ["system://"])
+
+    def test_direct_dns_sniffer_and_fake_ip_persistence(self):
+        config = yaml.safe_load(AFTER.read_text())
+        self.assertIs(self.dns["direct-nameserver-follow-policy"], True)
+        self.assertEqual(self.dns["cache-algorithm"], "arc")
+        self.assertIn("https://223.5.5.5/dns-query", self.dns["direct-nameserver"])
+        self.assertIn("any:53", config["tun"]["dns-hijack"])
+        self.assertIn("tcp://any:53", config["tun"]["dns-hijack"])
+        self.assertIs(config["profile"]["store-fake-ip"], True)
+        self.assertIs(config["sniffer"]["enable"], True)
+        self.assertIs(config["sniffer"]["parse-pure-ip"], True)

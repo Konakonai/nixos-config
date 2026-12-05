@@ -14,7 +14,8 @@ class ConfigurationTest(unittest.TestCase):
         for text in config["rules"]:
             rule = text.split(",")
             self.assertNotIn(rule, preceding, text)
-            self.assertIn(rule[-1], groups, text)
+            target = rule[-2] if rule[-1] in {"no-resolve", "src"} else rule[-1]
+            self.assertIn(target, groups, text)
             if rule[0] in ("DOMAIN", "DOMAIN-SUFFIX"):
                 for previous in preceding:
                     if previous[0] == "DOMAIN-SUFFIX":
@@ -29,5 +30,13 @@ class ConfigurationTest(unittest.TestCase):
         self.assertEqual(rules[1:3], ["RULE-SET,awavenue-ads,Ad Block", "GEOSITE,category-ads-all,Ad Block"])
         first_geosite = next(i for i, r in enumerate(rules) if r.startswith("GEOSITE,") and not r.endswith(",Ad Block"))
         self.assertLess(rules.index("DOMAIN-SUFFIX,cn,DIRECT"), first_geosite)
-        self.assertEqual(rules[-3:], ["GEOIP,CN,DIRECT", "GEOIP,PRIVATE,DIRECT", "MATCH,Default Proxy"])
-        self.assertEqual(rules[-5:-3], ["GEOSITE,private,DIRECT", "GEOSITE,cn,DIRECT"])
+        self.assertEqual(
+            rules[-5:],
+            [
+                "GEOSITE,private,DIRECT",
+                "GEOIP,PRIVATE,DIRECT,no-resolve",
+                "GEOSITE,cn,DIRECT",
+                "GEOIP,CN,DIRECT",
+                "MATCH,Default Proxy",
+            ],
+        )

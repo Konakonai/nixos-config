@@ -59,6 +59,35 @@ class ProxyGroupTest(unittest.TestCase):
         self.assertLess(rules.index(yt_quic), rules.index("GEOSITE,youtube,Streaming"))
         self.assertLess(rules.index(gg_quic), rules.index("DOMAIN-SUFFIX,google.com,Google"))
 
+    def test_rules_have_no_leading_dot_suffix_or_shadowed_entries(self):
+        rules = yaml.safe_load(AFTER.read_text())["rules"]
+        self.assertLess(
+            rules.index("GEOIP,PRIVATE,DIRECT,no-resolve"),
+            rules.index("GEOIP,CN,DIRECT"),
+        )
+        keywords = []
+        for rule in rules:
+            parts = rule.split(",")
+            kind = parts[0]
+            if kind == "DOMAIN-SUFFIX":
+                self.assertFalse(parts[1].startswith("."), rule)
+            if kind == "DOMAIN-KEYWORD":
+                val = parts[1].lower()
+                for earlier in keywords:
+                    self.assertNotIn(earlier, val, f"{rule} shadowed by keyword {earlier}")
+                keywords.append(val)
+            elif kind in {"DOMAIN", "DOMAIN-SUFFIX"}:
+                val = parts[1].lower()
+                for earlier in keywords:
+                    self.assertNotIn(earlier, val, f"{rule} shadowed by keyword {earlier}")
+
+    def test_hidden_probe_groups_enable_lazy_healthchecks(self):
+        eager = {"Auto", "Auto-GLaDOS"}
+        for group in self.groups:
+            if group.get("hidden") and group["type"] in {"url-test", "fallback"}:
+                expected = group["name"] not in eager
+                self.assertIs(group.get("lazy"), expected, group["name"])
+
     def test_normal_rate_us_nodes_precede_auto_for_downloads(self):
         self.assertEqual(self.by_name["Download-Auto"]["proxies"][0], "US")
 
