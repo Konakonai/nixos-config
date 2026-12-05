@@ -136,7 +136,10 @@ assert !(home.home.file ? ".local/state/noctalia/settings.toml");
         cd "$src"
         statix check .
         deadnix --fail --exclude hardware-configuration.nix .
-        nixfmt --check .
+        if ! find . -name '*.nix' -exec nixfmt --check {} +; then
+          echo "Nix formatting failed; run 'nix fmt'." >&2
+          exit 1
+        fi
         python3 scripts/check-repo-hygiene.py .
         shellcheck -s bash scripts/*.sh
         touch "$out"
