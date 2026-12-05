@@ -22,6 +22,10 @@ assert
 assert
   config.environment.etc."brave/policies/managed/webrtc.json".text
   == config.environment.etc."chromium/policies/managed/webrtc.json".text;
+assert !(home.xdg.configFile ? "zed/settings.json");
+assert !(home.home.file ? ".config/zed/settings.json");
+assert !(home.xdg.configFile ? "noctalia/settings.toml");
+assert !(home.home.file ? ".local/state/noctalia/settings.toml");
 {
   configuration =
     pkgs.runCommand "configuration-regressions"
@@ -30,8 +34,12 @@ assert
           python
           pkgs.bash
           pkgs.coreutils
+          pkgs.gawk
           pkgs.git
+          pkgs.gnugrep
+          pkgs.gnused
           pkgs.jq
+          pkgs.mihomo
           pkgs.util-linux
         ];
         src = pkgs.lib.fileset.toSource {
@@ -43,10 +51,59 @@ assert
         };
       }
       ''
+        set -euo pipefail
         cp -R "$src" source
         chmod -R u+w source
         cd source
         python -B -m unittest discover -s scripts/tests -v
+
+        mihomo_work="$(mktemp -d)"
+        cp ${pkgs.v2ray-geoip}/share/v2ray/geoip.dat "$mihomo_work/GeoIP.dat"
+        cp ${pkgs.v2ray-domain-list-community}/share/v2ray/geosite.dat "$mihomo_work/GeoSite.dat"
+        mkdir -p "$mihomo_work/rule_provider" "$mihomo_work/urnetwork"
+        printf 'payload:\n  - DOMAIN,ads.example.com\n' > "$mihomo_work/rule_provider/awavenue-ads.yaml"
+        printf 'proxies: []\n' > "$mihomo_work/urnetwork/provider.yaml"
+        cat > "$mihomo_work/glados.yaml" <<'EOF'
+        proxies:
+          - name: US-Fixed-01
+            type: direct
+          - name: TW-Fixed-01
+            type: direct
+          - name: JP-Fixed-01
+            type: direct
+          - name: SG-Fixed-01
+            type: direct
+          - name: HK-Fixed-01
+            type: direct
+          - name: Fast-B1-1
+            type: direct
+        EOF
+        cat > "$mihomo_work/proxies.yaml" <<'EOF'
+        proxies:
+          - name: JP-Azure
+            type: direct
+          - name: IN-NexIP-Sticky
+            type: direct
+          - name: IN-NexIP-Rotating
+            type: direct
+        proxy-providers:
+          glados:
+            type: file
+            path: ./glados.yaml
+          glados-fixed-ip:
+            type: file
+            path: ./glados.yaml
+        EOF
+        bash scripts/generate-mihomo-config.sh \
+          modules/services/mihomo/config-before-proxies.yaml \
+          "$mihomo_work/proxies.yaml" \
+          modules/services/mihomo/config-after-proxies.yaml \
+          "$mihomo_work/config.yaml" \
+          modules/services/mihomo/config-extra-providers.yaml
+        sed -i "s|/var/lib/urnetwork-tr/provider.yaml|$mihomo_work/urnetwork/provider.yaml|g" "$mihomo_work/config.yaml"
+        printf '\ngeodata-mode: true\n' >> "$mihomo_work/config.yaml"
+        SAFE_PATHS="$mihomo_work/urnetwork" mihomo -t -d "$mihomo_work" -f "$mihomo_work/config.yaml"
+
         touch "$out"
       '';
 
@@ -54,6 +111,8 @@ assert
     pkgs.runCommand "lint"
       {
         nativeBuildInputs = [
+          pkgs.python3
+          pkgs.shellcheck
           pkgs.statix
           pkgs.deadnix
           pkgs.nixfmt
@@ -62,15 +121,24 @@ assert
           root = ../.;
           fileset = pkgs.lib.fileset.unions [
             (pkgs.lib.fileset.fileFilter (file: file.hasExt "nix") ../.)
+            ../scripts
+            ../modules
+            ../secrets
+            ../docs
+            ../AGENTS.md
+            ../README.md
             ../statix.toml
           ];
         };
       }
       ''
+        set -euo pipefail
         cd "$src"
         statix check .
         deadnix --fail --exclude hardware-configuration.nix .
         nixfmt --check .
+        python3 scripts/check-repo-hygiene.py .
+        shellcheck -s bash scripts/*.sh
         touch "$out"
       '';
 
