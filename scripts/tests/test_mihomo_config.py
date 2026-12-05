@@ -60,3 +60,34 @@ class MihomoConfigTest(unittest.TestCase):
         self.assertNotIn("mihomo", result.stdout)
         self.assertNotIn("mihomo", result.stderr)
         self.assertFalse((self.dest.parent / "last-validation").exists())
+
+    def test_merges_extra_proxy_providers_under_existing_section(self):
+        self.proxies.write_text(
+            "proxies: []\nproxy-providers:\n  glados:\n    type: http\n"
+        )
+        extra = self.root / "extra-providers.yaml"
+        extra.write_text("urnetwork-tr:\n  type: file\n  path: /tmp/tr.yaml\n")
+        result = subprocess.run(
+            [
+                "bash",
+                str(SCRIPT),
+                str(self.before),
+                str(self.proxies),
+                str(self.after),
+                str(self.dest),
+                str(extra),
+            ],
+            cwd=self.root,
+            env=self.env,
+            capture_output=True,
+            text=True,
+        )
+        self.assertEqual(result.returncode, 0, result.stderr)
+        import yaml
+
+        parsed = yaml.safe_load(self.dest.read_text())
+        self.assertIn("glados", parsed["proxy-providers"])
+        self.assertEqual(parsed["proxy-providers"]["urnetwork-tr"]["type"], "file")
+        self.assertEqual(
+            parsed["proxy-providers"]["urnetwork-tr"]["path"], "/tmp/tr.yaml"
+        )
