@@ -32,7 +32,7 @@ in
     after = lib.mkAfter [ "systemd-user-sessions.service" ];
   };
 
-  time.timeZone = "America/NewYork";
+  time.timeZone = "America/New_York";
   i18n.defaultLocale = "en_US.UTF-8";
   i18n.extraLocaleSettings = {
     LC_ADDRESS = "en_US.UTF-8";
