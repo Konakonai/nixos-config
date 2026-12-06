@@ -2,13 +2,14 @@
   lib,
   python3Packages,
   fetchPypi,
+  git,
   installShellFiles,
   openssh,
 }:
 
 let
   pname = "google-colab-cli";
-  version = "0.8.0";
+  version = "0.8.1";
 
   jupyter-mimetypes = python3Packages.buildPythonPackage {
     pname = "jupyter-mimetypes";
@@ -66,7 +67,7 @@ python3Packages.buildPythonApplication {
   src = fetchPypi {
     pname = "google_colab_cli";
     inherit version;
-    hash = "sha256-fLVoaI6LzeFOi03SFBy9dtjZZTqVbcr307ea22vr7V0=";
+    hash = "sha256-Gxjz4t5ggiutqVmuvfS/V2+tWvssbLUviSSUYyppu6Y=";
   };
 
   build-system = with python3Packages; [
@@ -103,7 +104,7 @@ python3Packages.buildPythonApplication {
         'return "update-pins" if "/nix/store/" in sys.executable else f"pip install --upgrade {PYPI_PACKAGE_NAME}"'
     substituteInPlace src/colab_cli/commands/ssh.py \
       --replace-fail \
-        'argv = [sys.executable, "-m", "colab_cli.cli"]' \
+        'argv = [path_arg(sys.executable), "-m", "colab_cli.cli"]' \
         "argv = [\"$out/bin/colab\"]"
     substituteInPlace tests/test_ssh.py \
       --replace-fail 'assert argv[:7] == [' 'assert argv[:5] == [' \
@@ -135,10 +136,13 @@ python3Packages.buildPythonApplication {
       --zsh <(HOME="$TMPDIR" _COLAB_COMPLETE=source_zsh "$out/bin/colab")
   '';
 
-  nativeCheckInputs = with python3Packages; [
+  nativeCheckInputs = [
+    git
+  ]
+  ++ (with python3Packages; [
     pytestCheckHook
     pytest-mock
-  ];
+  ]);
 
   preCheck = ''
     export HOME="$TMPDIR"
