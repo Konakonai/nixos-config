@@ -8,9 +8,7 @@
 }:
 
 let
-  nectarPkgs = inputs.nectarlink.inputs.nixpkgs.legacyPackages.${pkgs.stdenv.hostPlatform.system};
-
-  ffmpeg = nectarPkgs.ffmpeg_8.override {
+  ffmpeg = pkgs.ffmpeg_8.override {
     withCuda = false;
     withCudaLLVM = false;
     withNvcodec = false;
@@ -23,31 +21,31 @@ let
         patches = (old.patches or [ ]) ++ [
           ../../patches/nectarlink-wayland-layer-shell.patch
         ];
-        nativeBuildInputs = old.nativeBuildInputs ++ [ nectarPkgs.patchelf ];
+        nativeBuildInputs = old.nativeBuildInputs ++ [ pkgs.patchelf ];
         qtWrapperArgs = (old.qtWrapperArgs or [ ]) ++ [
           "--prefix"
           "PATH"
           ":"
-          (lib.makeBinPath [ nectarPkgs.pulseaudio ])
+          (lib.makeBinPath [ pkgs.pulseaudio ])
         ];
         buildInputs =
           (map (p: if lib.hasPrefix "ffmpeg" (p.pname or "") then ffmpeg else p) old.buildInputs)
-          ++ lib.optionals (nectarPkgs ? aws-lc) [ nectarPkgs.aws-lc ]
+          ++ lib.optionals (pkgs ? aws-lc) [ pkgs.aws-lc ]
           ++ [
-            nectarPkgs.sqlite
-            nectarPkgs.kdePackages.layer-shell-qt
+            pkgs.sqlite
+            pkgs.kdePackages.layer-shell-qt
           ];
         postFixup = ''
           patchelf --add-rpath "${
             lib.makeLibraryPath [
-              nectarPkgs.libGL
-              nectarPkgs.vulkan-loader
-              nectarPkgs.libx11
-              nectarPkgs.libxkbcommon
-              nectarPkgs.libxtst
+              pkgs.libGL
+              pkgs.vulkan-loader
+              pkgs.libx11
+              pkgs.libxkbcommon
+              pkgs.libxtst
               ffmpeg
-              nectarPkgs.openh264
-              nectarPkgs.lame
+              pkgs.openh264
+              pkgs.lame
             ]
           }" $out/bin/.nectarlink-desktop-wrapped
         '';
