@@ -2,11 +2,18 @@
   config,
   lib,
   lilyaTheme,
+  pkgs,
   ...
 }:
 
 let
-  zen = lib.getExe config.programs.zen-browser.package;
+  zenBin = lib.getExe config.programs.zen-browser.package;
+  zen = pkgs.writeShellScript "zen-beta-igpu" ''
+    if [ -z "''${__NV_PRIME_RENDER_OFFLOAD:-}" ] && [ -r /run/opengl-driver/share/glvnd/egl_vendor.d/50_mesa.json ]; then
+      export __EGL_VENDOR_LIBRARY_FILENAMES=/run/opengl-driver/share/glvnd/egl_vendor.d/50_mesa.json
+    fi
+    exec ${zenBin} "$@"
+  '';
 in
 {
   programs.zen-browser = {

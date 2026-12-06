@@ -22,6 +22,12 @@ class CpuPolicyTest(unittest.TestCase):
         self.saved = root / "previous.json"
         self.pcie_aspm = root / "pcie_aspm_policy"
         self.pcie_aspm.write_text("[default] performance powersave powersupersave\n")
+        self.igpu_gt = root / "gt0"
+        self.igpu_gt.mkdir()
+        self.igpu_slpc = self.igpu_gt / "slpc_power_profile"
+        self.igpu_slpc.write_text("[base]    power_saving\n")
+        self.igpu_boost = self.igpu_gt / "rps_boost_freq_mhz"
+        self.igpu_boost.write_text("1500\n")
 
     def apply(self, battery, profile):
         cpu_policy.apply(
@@ -30,15 +36,20 @@ class CpuPolicyTest(unittest.TestCase):
             self.turbo,
             self.saved,
             self.pcie_aspm,
+            self.igpu_gt,
         )
 
     def test_battery_saver_applies_and_ac_restores(self):
         self.apply(True, "power-saver")
         self.assertEqual(self.turbo.read_text().strip(), "1")
         self.assertEqual(self.pcie_aspm.read_text().strip(), "powersupersave")
+        self.assertEqual(self.igpu_slpc.read_text().strip(), "power_saving")
+        self.assertEqual(self.igpu_boost.read_text().strip(), "600")
         self.apply(False, "power-saver")
         self.assertEqual(self.turbo.read_text().strip(), "0")
         self.assertEqual(self.pcie_aspm.read_text().strip(), "default")
+        self.assertEqual(self.igpu_slpc.read_text().strip(), "base")
+        self.assertEqual(self.igpu_boost.read_text().strip(), "1500")
         self.assertFalse(self.saved.exists())
 
     def test_match_rules_are_scoped_to_the_two_services(self):
@@ -84,9 +95,18 @@ class CpuPolicyTest(unittest.TestCase):
 
     def test_service_stop_restores(self):
         self.apply(True, "power-saver")
-        cpu_policy.restore(self.turbo, self.saved, self.pcie_aspm)
+        cpu_policy.restore(self.turbo, self.saved, self.pcie_aspm, self.igpu_gt)
         self.assertEqual(self.turbo.read_text().strip(), "0")
         self.assertEqual(self.pcie_aspm.read_text().strip(), "default")
+        self.assertEqual(self.igpu_slpc.read_text().strip(), "base")
+        self.assertEqual(self.igpu_boost.read_text().strip(), "1500")
+
+    def test_preexisting_lower_igpu_boost_is_not_raised(self):
+        self.igpu_boost.write_text("400\n")
+        self.apply(True, "power-saver")
+        self.assertEqual(self.igpu_boost.read_text().strip(), "400")
+        self.apply(False, "balanced")
+        self.assertEqual(self.igpu_boost.read_text().strip(), "400")
 
     def test_unplug_steps_down_performance_to_balanced(self):
         self.assertEqual(

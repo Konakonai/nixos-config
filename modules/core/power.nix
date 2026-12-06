@@ -119,6 +119,13 @@ in
 
   powerManagement.powertop.enable = false;
 
+  networking.networkmanager.wifi.powersave = true;
+
+  boot.extraModprobeConfig = ''
+    options iwlwifi power_save=1
+    options snd_hda_intel power_save=1 power_save_controller=Y
+  '';
+
   boot.kernel.sysctl = {
     "kernel.nmi_watchdog" = 0;
     "vm.dirty_writeback_centisecs" = 1500;

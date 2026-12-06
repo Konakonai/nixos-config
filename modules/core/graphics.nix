@@ -7,9 +7,17 @@
 
 let
   inherit (hostProfile.graphics) nvidia;
-  nvidiaPackage = config.boot.kernelPackages.nvidiaPackages.stable;
+  nvidiaBase = config.boot.kernelPackages.nvidiaPackages.stable;
+  nvidiaPackage = nvidiaBase // {
+    open = nvidiaBase.open.overrideAttrs (old: {
+      patches = (old.patches or [ ]) ++ [ ../../patches/nvidia-open-linux-7.3-rtd3.patch ];
+    });
+  };
 in
 {
+  boot.extraModprobeConfig = ''
+    options nvidia NVreg_EnableS0ixPowerManagement=1
+  '';
 
   hardware.graphics = {
     enable = true;
