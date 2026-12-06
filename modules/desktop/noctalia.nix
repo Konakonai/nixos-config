@@ -148,7 +148,7 @@ let
       use_https = false;
       allow_insecure_tls = false;
       test_url = "https://www.gstatic.com/generate_204";
-      refresh_interval = 2;
+      refresh_interval = 10;
     };
 
     plugin_settings."cleboost/hotspot" = {
@@ -156,6 +156,7 @@ let
       panel_placement = "floating";
       panel_position = "center";
       panel_open_near_click = false;
+      refresh_interval = 30;
     };
 
     widget.tray.hide_passive = false;

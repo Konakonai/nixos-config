@@ -8,6 +8,8 @@ CPU_ROOT = Path("/sys/devices/system/cpu")
 TURBO = CPU_ROOT / "intel_pstate/no_turbo"
 SAVED = Path("/run/power-saver-cpu/previous.json")
 PCIE_ASPM = Path("/sys/module/pcie_aspm/parameters/policy")
+IGPU_DRM_ROOT = Path("/sys/bus/pci/devices/0000:00:02.0/drm")
+IGPU_BOOST_MAX_MHZ = 600
 UPOWER = "org.freedesktop.UPower"
 PPD = "org.freedesktop.UPower.PowerProfiles"
 SERVICES = {UPOWER: "/org/freedesktop/UPower", PPD: "/org/freedesktop/UPower/PowerProfiles"}
@@ -27,11 +29,20 @@ def selected_choice(path):
     return match.group(1) if match else value
 
 
-def write_pcie_aspm(path, value):
+def find_igpu_gt(drm_root=IGPU_DRM_ROOT):
+    if not drm_root.is_dir():
+        return None
+    for candidate in sorted(drm_root.glob("card*/gt/gt0")):
+        if candidate.is_dir():
+            return candidate
+    return None
+
+
+def write_optional(path, value, label):
     try:
         write(path, value)
     except OSError as error:
-        print(f"PCIe ASPM policy left unchanged: {error}", flush=True)
+        print(f"{label} left unchanged: {error}", flush=True)
 
 
 def match_rules():
@@ -48,7 +59,7 @@ def match_rules():
     return rules
 
 
-def restore(turbo=TURBO, saved=SAVED, pcie_aspm=PCIE_ASPM):
+def restore(turbo=TURBO, saved=SAVED, pcie_aspm=PCIE_ASPM, igpu_gt=None):
     if not saved.exists():
         return
 
@@ -58,9 +69,17 @@ def restore(turbo=TURBO, saved=SAVED, pcie_aspm=PCIE_ASPM):
 
     write(turbo, previous["turbo"])
     if previous.get("pcie_aspm") is not None and pcie_aspm.exists():
-        write_pcie_aspm(pcie_aspm, previous["pcie_aspm"])
+        write_optional(pcie_aspm, previous["pcie_aspm"], "PCIe ASPM policy")
+    gt = igpu_gt if igpu_gt is not None else find_igpu_gt()
+    if gt is not None:
+        slpc = gt / "slpc_power_profile"
+        if previous.get("igpu_slpc") is not None and slpc.exists():
+            write_optional(slpc, previous["igpu_slpc"], "iGPU SLPC profile")
+        boost = gt / "rps_boost_freq_mhz"
+        if previous.get("igpu_boost_mhz") is not None and boost.exists():
+            write_optional(boost, previous["igpu_boost_mhz"], "iGPU boost frequency")
     saved.unlink()
-    print("Restored the previous turbo and PCIe policy", flush=True)
+    print("Restored the previous turbo, PCIe, and iGPU policy", flush=True)
 
 
 def apply(
@@ -69,29 +88,49 @@ def apply(
     turbo=TURBO,
     saved=SAVED,
     pcie_aspm=PCIE_ASPM,
+    igpu_gt=None,
 ):
     if not (on_battery and profile == "power-saver"):
-        restore(turbo, saved, pcie_aspm)
+        restore(turbo, saved, pcie_aspm, igpu_gt)
         return
+
+    gt = igpu_gt if igpu_gt is not None else find_igpu_gt()
+    slpc = (gt / "slpc_power_profile") if gt is not None else None
+    boost = (gt / "rps_boost_freq_mhz") if gt is not None else None
 
     if not saved.exists():
         previous = {
             "turbo": read(turbo),
             "pcie_aspm": selected_choice(pcie_aspm) if pcie_aspm.exists() else None,
+            "igpu_slpc": selected_choice(slpc) if (slpc is not None and slpc.exists()) else None,
+            "igpu_boost_mhz": int(read(boost)) if (boost is not None and boost.exists()) else None,
         }
         if previous["turbo"] not in ("0", "1"):
             raise ValueError("Invalid current turbo state")
         temporary = saved.with_suffix(".tmp")
         temporary.write_text(json.dumps(previous, sort_keys=True) + "\n")
         temporary.replace(saved)
+    else:
+        previous = json.loads(saved.read_text())
 
     try:
         write(turbo, 1)
         if pcie_aspm.exists():
-            write_pcie_aspm(pcie_aspm, "powersupersave")
-        print("Disabled turbo and enabled PCIe power saving", flush=True)
+            write_optional(pcie_aspm, "powersupersave", "PCIe ASPM policy")
+        if slpc is not None and slpc.exists():
+            write_optional(slpc, "power_saving", "iGPU SLPC profile")
+        if boost is not None and boost.exists():
+            current_boost = previous.get("igpu_boost_mhz")
+            if current_boost is None:
+                current_boost = int(read(boost))
+            write_optional(
+                boost,
+                min(IGPU_BOOST_MAX_MHZ, current_boost),
+                "iGPU boost frequency",
+            )
+        print("Disabled turbo and enabled PCIe and iGPU power saving", flush=True)
     except BaseException:
-        restore(turbo, saved, pcie_aspm)
+        restore(turbo, saved, pcie_aspm, igpu_gt)
         raise
 
 
