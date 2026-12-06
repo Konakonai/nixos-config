@@ -22,7 +22,6 @@ let
       (old: {
         patches = (old.patches or [ ]) ++ [
           ../../patches/nectarlink-wayland-layer-shell.patch
-          ../../patches/nectarlink-idle-power.patch
         ];
         nativeBuildInputs = old.nativeBuildInputs ++ [ nectarPkgs.patchelf ];
         qtWrapperArgs = (old.qtWrapperArgs or [ ]) ++ [
