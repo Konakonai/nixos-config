@@ -54,6 +54,7 @@
 
     nectarlink = {
       url = "github:thtbee/nectarlink";
+      inputs.nixpkgs.follows = "nixpkgs";
       inputs.flake-utils.follows = "flake-utils";
     };
 
