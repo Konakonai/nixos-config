@@ -79,7 +79,12 @@ in
   services.printing.enable = true;
 
   programs.fish.enable = true;
-  documentation.man.cache.enable = false;
+  documentation = {
+    nixos.enable = false;
+    doc.enable = false;
+    info.enable = false;
+    man.cache.enable = false;
+  };
   programs.vim = {
     enable = true;
     defaultEditor = true;

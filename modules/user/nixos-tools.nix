@@ -44,7 +44,7 @@ let
             target="$(${pkgs.coreutils}/bin/readlink -f "$tmp/result")"
             ${pkgs.coreutils}/bin/rm -rf "$tmp"
             trap - EXIT
-            exec ${nh} os ${subcommand} "$target"
+            exec ${nh} os ${subcommand} --diff=never "$target"
           ''
         else
           ''

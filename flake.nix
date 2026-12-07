@@ -40,7 +40,10 @@
 
     niri.url = "github:epireyn/niri-flake";
 
-    noctalia.url = "github:noctalia-dev/noctalia";
+    noctalia = {
+      url = "github:noctalia-dev/noctalia";
+      inputs.nixpkgs.follows = "nixpkgs";
+    };
 
     millennium-src = {
       url = "github:SteamClientHomebrew/Millennium";
@@ -142,6 +145,7 @@
               (byPrefix "pi-")
               (byPrefix "wiiu-downloader-")
               (byPrefix "wlroots-bridge-")
+              sysCfg.home-manager.users.${hostProfile.user.userName}.programs.noctalia.package
               sysCfg.i18n.inputMethod.package
             ];
           in

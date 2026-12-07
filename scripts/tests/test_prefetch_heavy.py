@@ -1,6 +1,8 @@
 import importlib.util
 from pathlib import Path
+import tempfile
 import unittest
+from unittest import mock
 
 SCRIPT_PATH = Path(__file__).resolve().parents[1] / "prefetch-heavy.py"
 SPEC = importlib.util.spec_from_file_location("prefetch_heavy", SCRIPT_PATH)
@@ -94,6 +96,46 @@ class PrefetchHeavyTest(unittest.TestCase):
         self.assertEqual(found[0].name, "chatgpt.deb")
         self.assertEqual(found[0].out_path, "/nix/store/out-missing-chatgpt.deb")
         self.assertEqual(found[0].hash_algo, "sha256")
+
+    def test_input_fingerprint_tracks_lock_and_pkgs_only(self):
+        with tempfile.TemporaryDirectory() as tmp:
+            root = Path(tmp)
+            (root / "flake.lock").write_text('{"version": 1}\n', encoding="utf-8")
+            (root / "flake.nix").write_text("{ }\n", encoding="utf-8")
+            (root / "pkgs").mkdir()
+            (root / "pkgs" / "app.nix").write_text("{ version = \"1\"; }\n", encoding="utf-8")
+            (root / "modules").mkdir()
+            (root / "modules" / "base.nix").write_text("{ timeZone = \"Asia/Taipei\"; }\n", encoding="utf-8")
+
+            fp1 = prefetch_heavy.compute_input_fingerprint(root)
+            (root / "modules" / "base.nix").write_text("{ timeZone = \"America/New_York\"; }\n", encoding="utf-8")
+            self.assertEqual(fp1, prefetch_heavy.compute_input_fingerprint(root))
+
+            (root / "pkgs" / "app.nix").write_text("{ version = \"2\"; }\n", encoding="utf-8")
+            fp2 = prefetch_heavy.compute_input_fingerprint(root)
+            self.assertNotEqual(fp1, fp2)
+
+            (root / "flake.lock").write_text('{"version": 2}\n', encoding="utf-8")
+            self.assertNotEqual(fp2, prefetch_heavy.compute_input_fingerprint(root))
+
+    def test_main_skips_when_stamp_matches_and_respects_force(self):
+        with tempfile.TemporaryDirectory() as tmp:
+            root = Path(tmp) / "flake"
+            root.mkdir()
+            (root / "flake.lock").write_text("{}\n", encoding="utf-8")
+            stamp = Path(tmp) / "stamp"
+
+            with mock.patch.object(prefetch_heavy, "find_missing_heavy_artifacts", return_value=[]) as inspect_mock:
+                self.assertEqual(prefetch_heavy.main(["--flake", str(root), "--stamp-file", str(stamp)]), 0)
+                self.assertEqual(inspect_mock.call_count, 1)
+
+                self.assertEqual(prefetch_heavy.main(["--flake", str(root), "--stamp-file", str(stamp)]), 0)
+                self.assertEqual(inspect_mock.call_count, 1)
+
+                self.assertEqual(
+                    prefetch_heavy.main(["--flake", str(root), "--stamp-file", str(stamp), "--force"]), 0
+                )
+                self.assertEqual(inspect_mock.call_count, 2)
 
 
 if __name__ == "__main__":
