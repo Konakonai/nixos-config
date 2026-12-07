@@ -4,6 +4,7 @@ from __future__ import annotations
 
 import argparse
 from dataclasses import dataclass
+import hashlib
 import json
 import os
 from pathlib import Path
@@ -214,6 +215,45 @@ def prefetch_artifact(artifact: HeavyArtifact, connections: int) -> bool:
         shutil.rmtree(tmpdir, ignore_errors=True)
 
 
+def default_stamp_path() -> Path:
+    cache_home = Path(os.environ.get("XDG_CACHE_HOME") or (Path.home() / ".cache"))
+    return cache_home / "nixos-config" / "prefetch-heavy.stamp"
+
+
+def compute_input_fingerprint(flake_dir: Path) -> str:
+    digest = hashlib.sha256()
+    files: list[Path] = []
+    for name in ("flake.lock", "flake.nix"):
+        path = flake_dir / name
+        if path.is_file():
+            files.append(path)
+    pkgs_dir = flake_dir / "pkgs"
+    if pkgs_dir.is_dir():
+        files.extend(sorted(p for p in pkgs_dir.rglob("*.nix") if p.is_file()))
+    for path in files:
+        rel = path.relative_to(flake_dir).as_posix().encode("utf-8")
+        digest.update(rel)
+        digest.update(b"\0")
+        digest.update(path.read_bytes())
+        digest.update(b"\0")
+    return digest.hexdigest()
+
+
+def read_stamp(stamp_path: Path) -> str | None:
+    try:
+        return stamp_path.read_text(encoding="utf-8").strip()
+    except OSError:
+        return None
+
+
+def write_stamp(stamp_path: Path, value: str) -> None:
+    try:
+        stamp_path.parent.mkdir(parents=True, exist_ok=True)
+        stamp_path.write_text(value + "\n", encoding="utf-8")
+    except OSError:
+        pass
+
+
 def main(argv: list[str] | None = None) -> int:
     parser = argparse.ArgumentParser(
         description="Prefetch large missing fixed-output fetchurl artifacts with aria2c."
@@ -244,8 +284,28 @@ def main(argv: list[str] | None = None) -> int:
         action="store_true",
         help="List missing heavy artifacts without downloading.",
     )
+    parser.add_argument(
+        "--force",
+        action="store_true",
+        help="Ignore the input fingerprint stamp and re-inspect prefetchTargets.",
+    )
+    parser.add_argument(
+        "--stamp-file",
+        type=Path,
+        default=None,
+        help="Override path for the cached input fingerprint stamp.",
+    )
     args = parser.parse_args(argv)
 
+    use_stamp = not args.full and not args.dry_run
+    stamp_path = args.stamp_file or default_stamp_path()
+    fingerprint: str | None = None
+    if use_stamp:
+        fingerprint = compute_input_fingerprint(Path(args.flake))
+        if not args.force and read_stamp(stamp_path) == fingerprint:
+            return 0
+
+    print("[prefetch-heavy] checking heavy downloads...", file=sys.stderr, flush=True)
     try:
         artifacts = find_missing_heavy_artifacts(args.flake, args.attr, full=args.full)
     except Exception as exc:
@@ -253,6 +313,8 @@ def main(argv: list[str] | None = None) -> int:
         return 0
 
     if not artifacts:
+        if use_stamp and fingerprint:
+            write_stamp(stamp_path, fingerprint)
         return 0
 
     if args.dry_run:
@@ -260,8 +322,12 @@ def main(argv: list[str] | None = None) -> int:
             print(f"{item.name}\t{item.out_path}\t{item.urls[0]}")
         return 0
 
+    all_ok = True
     for item in artifacts:
-        prefetch_artifact(item, args.connections)
+        if not prefetch_artifact(item, args.connections):
+            all_ok = False
+    if use_stamp and fingerprint and all_ok:
+        write_stamp(stamp_path, fingerprint)
     return 0
 
 
