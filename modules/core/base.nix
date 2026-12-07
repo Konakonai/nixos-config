@@ -58,6 +58,10 @@ in
     priority = 100;
   };
 
+  fileSystems."/".options = lib.mkAfter [ "noatime" ];
+  fileSystems."/home".options = lib.mkAfter [ "noatime" ];
+  fileSystems."/nix".options = lib.mkAfter [ "noatime" ];
+
   services.pulseaudio.enable = false;
   security.rtkit.enable = true;
   services.pipewire = {

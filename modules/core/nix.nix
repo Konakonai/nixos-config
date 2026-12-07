@@ -47,7 +47,12 @@ in
     stalled-download-timeout = 30;
     http-connections = 8;
     narinfo-cache-negative-ttl = 60;
+    fsync-metadata = false;
   };
+
+  systemd.tmpfiles.rules = [
+    "h /nix/var/nix/db - - - - +C"
+  ];
 
   systemd.services.nix-daemon.environment.NIX_CURL_FLAGS =
     "--http1.1 --speed-time 30 --speed-limit 10240";
