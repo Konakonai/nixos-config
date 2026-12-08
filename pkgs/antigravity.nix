@@ -9,12 +9,12 @@
 
 let
   pname = "antigravity";
-  version = "2.38.0";
-  buildId = "4725664708952064";
+  version = "2.39.0";
+  buildId = "6460267027103744";
 
   src = fetchurl {
     url = "https://storage.googleapis.com/antigravity-public/antigravity-hub/${version}-${buildId}/linux-x64/Antigravity.tar.gz";
-    hash = "sha256-fkq2mx5QdPr0OOxmkWvFoezjQFRH/h04FbIOve5P4Hs=";
+    hash = "sha256-DzK2Kp/Gpy9lsz8HluDEqhrhmfemnAWB3sNsXvkphqA=";
   };
 
   runtimeLibs = with pkgs; [

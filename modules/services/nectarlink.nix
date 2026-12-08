@@ -18,23 +18,8 @@ let
   nectarlink =
     inputs.nectarlink.packages.${pkgs.stdenv.hostPlatform.system}.default.overrideAttrs
       (old: {
-        patches = (old.patches or [ ]) ++ [
-          ../../patches/nectarlink-wayland-layer-shell.patch
-        ];
         nativeBuildInputs = old.nativeBuildInputs ++ [ pkgs.patchelf ];
-        qtWrapperArgs = (old.qtWrapperArgs or [ ]) ++ [
-          "--prefix"
-          "PATH"
-          ":"
-          (lib.makeBinPath [ pkgs.pulseaudio ])
-        ];
-        buildInputs =
-          (map (p: if lib.hasPrefix "ffmpeg" (p.pname or "") then ffmpeg else p) old.buildInputs)
-          ++ lib.optionals (pkgs ? aws-lc) [ pkgs.aws-lc ]
-          ++ [
-            pkgs.sqlite
-            pkgs.kdePackages.layer-shell-qt
-          ];
+        buildInputs = map (p: if lib.hasPrefix "ffmpeg" (p.pname or "") then ffmpeg else p) old.buildInputs;
         postFixup = ''
           patchelf --add-rpath "${
             lib.makeLibraryPath [

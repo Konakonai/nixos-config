@@ -28,11 +28,11 @@
         ]
       },
       "locked": {
-        "lastModified": 1796476792,
-        "narHash": "sha256-uBfKX7X3WCJsywNvo2F16CpTS3iOCmIyBHMCmZss+uk=",
+        "lastModified": 1796736560,
+        "narHash": "sha256-VOAf/mppJSpeq40Jdan/fdx55cvt8PH6q1WnB9ixcCA=",
         "owner": "patrickjaja",
         "repo": "claude-desktop-extra",
-        "rev": "fc1fc197bf43f8215800a4d990ca81e4f9b8b156",
+        "rev": "7972db8baa30c533d009f6566112c9edd6067cd4",
         "type": "github"
       },
       "original": {
@@ -44,11 +44,11 @@
     "codex-desktop-linux": {
       "flake": false,
       "locked": {
-        "lastModified": 1796471349,
-        "narHash": "sha256-3l3+OAcygEFqChSqeT8C6rN+3Z8nzibSzko7wRMP+jA=",
+        "lastModified": 1796715527,
+        "narHash": "sha256-0YJQ+GYsjlK6Ubfk+1/cpYpx5C7uApnBrUtNogxlSGk=",
         "owner": "ilysenko",
         "repo": "codex-desktop-linux",
-        "rev": "2af0cb7995a80304814c9cfade6e48540ae9271a",
+        "rev": "656cd55e7dc8481952cbdeeea92cea91f7f8b8cb",
         "type": "github"
       },
       "original": {
@@ -116,11 +116,11 @@
         ]
       },
       "locked": {
-        "lastModified": 1796531898,
-        "narHash": "sha256-qbubcicmDsxsUVthUv5WFdfAdWdFfyQmlPjSkFQ4MZs=",
+        "lastModified": 1796710576,
+        "narHash": "sha256-CtXp+8J+20o1ujJIWB8DDrRlKYeEKhdS8BHajrOI93E=",
         "owner": "nix-community",
         "repo": "home-manager",
-        "rev": "f06f91ad43ac40f9919a32d671feff3777260870",
+        "rev": "8eb1f6c4d3ab977a0d154dd4f057cdebefaacc1e",
         "type": "github"
       },
       "original": {
@@ -170,48 +170,6 @@
         "type": "github"
       }
     },
-    "millennium": {
-      "inputs": {
-        "millennium-src": [
-          "millennium-src"
-        ],
-        "nixpkgs": [
-          "nixpkgs"
-        ],
-        "nixpkgs-bun": "nixpkgs-bun"
-      },
-      "locked": {
-        "dir": "packages/nix",
-        "lastModified": 1795299394,
-        "narHash": "sha256-27iNeXxcww8ha0SBhya9Rp1QK72WCtqwJ8qtBErHnG0=",
-        "ref": "refs/heads/main",
-        "rev": "3b3702aa4838a22dbf7277dbd535d40499f26e4a",
-        "revCount": 3788,
-        "type": "git",
-        "url": "https://github.com/SteamClientHomebrew/Millennium.git"
-      },
-      "original": {
-        "dir": "packages/nix",
-        "type": "git",
-        "url": "https://github.com/SteamClientHomebrew/Millennium.git"
-      }
-    },
-    "millennium-src": {
-      "flake": false,
-      "locked": {
-        "lastModified": 1795299394,
-        "narHash": "sha256-27iNeXxcww8ha0SBhya9Rp1QK72WCtqwJ8qtBErHnG0=",
-        "owner": "SteamClientHomebrew",
-        "repo": "Millennium",
-        "rev": "3b3702aa4838a22dbf7277dbd535d40499f26e4a",
-        "type": "github"
-      },
-      "original": {
-        "owner": "SteamClientHomebrew",
-        "repo": "Millennium",
-        "type": "github"
-      }
-    },
     "nectarlink": {
       "inputs": {
         "flake-utils": [
@@ -222,11 +180,11 @@
         ]
       },
       "locked": {
-        "lastModified": 1796555821,
-        "narHash": "sha256-PNjNabbkZHqw7LaYBO9rxNYVKJ/s3FSEDzdcSimK5PY=",
+        "lastModified": 1796743813,
+        "narHash": "sha256-OwbZcM3+KpSKd6FNGmmtQAFQRIVD4j0qbtyHhv2yFKo=",
         "owner": "thtbee",
         "repo": "nectarlink",
-        "rev": "15371fe309419e0931172674dc7477015800dc83",
+        "rev": "9ce400f0bdb0fe1c89722afde67983931e999e22",
         "type": "github"
       },
       "original": {
@@ -323,22 +281,6 @@
         "type": "github"
       }
     },
-    "nixpkgs-bun": {
-      "locked": {
-        "lastModified": 1790822859,
-        "narHash": "sha256-69xHQhAeMAD2wDXO7T2pcOZIF9Sga2W+JkmY2a11Ops=",
-        "owner": "nixos",
-        "repo": "nixpkgs",
-        "rev": "c59305bab2065cfecc4944690d9eedbb56f3a9fa",
-        "type": "github"
-      },
-      "original": {
-        "owner": "nixos",
-        "repo": "nixpkgs",
-        "rev": "c59305bab2065cfecc4944690d9eedbb56f3a9fa",
-        "type": "github"
-      }
-    },
     "nixpkgs-stable": {
       "locked": {
         "lastModified": 1796288735,
@@ -378,11 +320,11 @@
         ]
       },
       "locked": {
-        "lastModified": 1796568299,
-        "narHash": "sha256-vbiPxBgnVHbO1m8eUqWKAdBhC3e0k5zouALEOhzAE0A=",
+        "lastModified": 1796736917,
+        "narHash": "sha256-cYii5OGvs1KscSM72T1zr0BuTxSM6OyaRiGtIzCTwxs=",
         "owner": "noctalia-dev",
         "repo": "noctalia",
-        "rev": "bd4a9546821410f60c5f6da726ea9c3c01fce126",
+        "rev": "e0a4374110154eda3c0d012f70a4e375f0f33a27",
         "type": "github"
       },
       "original": {
@@ -448,8 +390,6 @@
         "home-manager": "home-manager",
         "lanner": "lanner",
         "lilya-tools": "lilya-tools",
-        "millennium": "millennium",
-        "millennium-src": "millennium-src",
         "nectarlink": "nectarlink",
         "niri": "niri",
         "nix-flatpak": "nix-flatpak",

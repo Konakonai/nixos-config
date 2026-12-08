@@ -45,16 +45,6 @@
       inputs.nixpkgs.follows = "nixpkgs";
     };
 
-    millennium-src = {
-      url = "github:SteamClientHomebrew/Millennium";
-      flake = false;
-    };
-    millennium = {
-      url = "git+https://github.com/SteamClientHomebrew/Millennium.git?dir=packages/nix";
-      inputs.nixpkgs.follows = "nixpkgs";
-      inputs.millennium-src.follows = "millennium-src";
-    };
-
     nectarlink = {
       url = "github:thtbee/nectarlink";
       inputs.nixpkgs.follows = "nixpkgs";
@@ -93,7 +83,6 @@
       nixpkgs,
       home-manager,
       niri,
-      millennium,
       agenix,
       ...
     }:
@@ -171,7 +160,6 @@
 
           {
             nixpkgs.overlays = [
-              millennium.overlays.default
               (final: prev: {
                 colloid-icon-theme = final.callPackage ./pkgs/colloid-icon-theme.nix {
                   colloid-icon-theme = prev.colloid-icon-theme;
