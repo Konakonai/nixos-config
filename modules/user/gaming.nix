@@ -63,7 +63,7 @@ in
 
   programs.steam = {
     enable = true;
-    package = pkgs.millennium-steam.override {
+    package = pkgs.steamWithMillennium.override {
       extraEnv.FONTCONFIG_FILE = "${hostProfile.user.homeDirectory}/.config/fontconfig/steam.conf";
     };
     extraPackages = with pkgs; [
