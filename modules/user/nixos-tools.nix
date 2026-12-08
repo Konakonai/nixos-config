@@ -61,10 +61,11 @@ let
   update-pins = pkgs.writeShellApplication {
     name = "update-pins";
     runtimeInputs = [
+      pkgs.aria2
       pkgs.coreutils
       pkgs.curl
       pkgs.flatpak
-      pkgs.gnugrep
+      pkgs.git
       pkgs.gnused
       pkgs.jq
       pkgs.nix
