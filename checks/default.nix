@@ -82,9 +82,7 @@ assert !(home.home.file ? ".local/state/noctalia/settings.toml");
         proxies:
           - name: JP-Azure
             type: direct
-          - name: IN-NexIP-Sticky
-            type: direct
-          - name: IN-NexIP-Rotating
+          - name: US-NexIP-Sticky
             type: direct
         proxy-providers:
           glados:

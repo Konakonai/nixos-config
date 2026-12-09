@@ -24,5 +24,5 @@ ssh lilya@20.222.1.138 'sudo -u xray /usr/local/bin/xray run -test -config /etc/
 
 ## 节点接入位置
 
-- **电脑（NixOS）**：`secrets/mihomo-proxies.yaml.age` 中静态节点 `JP-Azure`；`Auto`（`Auto-GLaDOS` → `JP-Azure`）与 `Subscription`（`Default Proxy` → `JP-Azure` → `DIRECT` → `IN-NexIP-Sticky`）均在主力机场全挂时自动回退到它，`Default Proxy` / `Google` / `Research + AI` / `Developer` 也可手动切换。
-- **手机（Box for Root）**：`/data/adb/box/mihomo/config.yaml` 中静态节点 `JP-Azure`，同时加了 `IP-CIDR,20.222.1.138/32,DIRECT,no-resolve` 避免电脑连手机热点使用 `JP-Azure` 时双重代理。
+- **电脑（NixOS）**：`secrets/mihomo-proxies.yaml.age` 中静态节点 `JP-Azure`；`Auto`（`Auto-GLaDOS` → `JP-Azure`）与 `Subscription`（`Default Proxy` → `JP-Azure` → `DIRECT` → `US-NexIP-Sticky`）均在主力机场全挂时自动回退到它，`Default Proxy` / `Google` / `Research + AI` / `Anna's Archive` / `Developer` / `Streaming` 也可手动切换。
+- **手机（BoxProxy）**：`/data/user/0/com.boxproxy.box/files/box/mihomo/config.yaml` 中静态节点 `JP-Azure`（结构与电脑对齐，`Auto` 同样以 `JP-Azure` 兜底），同时保留 `IP-CIDR,20.222.1.138/32,DIRECT,no-resolve` 避免电脑连手机热点使用 `JP-Azure` 时双重代理。

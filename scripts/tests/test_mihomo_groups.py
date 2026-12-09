@@ -12,7 +12,7 @@ PROVIDER = "glados"
 FIXED_IP_PROVIDER = "glados-fixed-ip"
 URNETWORK_TR_PROVIDER = "urnetwork-tr"
 BUILTINS = {"DIRECT", "REJECT"}
-STATIC_NODES = {"JP-Azure", "IN-NexIP-Sticky", "IN-NexIP-Rotating"}
+STATIC_NODES = {"JP-Azure", "US-NexIP-Sticky"}
 
 
 class ProxyGroupTest(unittest.TestCase):
@@ -34,7 +34,7 @@ class ProxyGroupTest(unittest.TestCase):
     def test_filters_only_on_provider_groups(self):
         for group in self.groups:
             if "use" in group:
-                if group["name"] in {"US Fixed IP", "TW Fixed IP", "JP Fixed IP"}:
+                if group["name"] in {"US Fixed IP", "TW Fixed IP"}:
                     provider = FIXED_IP_PROVIDER
                 elif group["name"] == "TR-URnetwork":
                     provider = URNETWORK_TR_PROVIDER
@@ -45,12 +45,29 @@ class ProxyGroupTest(unittest.TestCase):
             else:
                 self.assertNotIn("filter", group, group["name"])
 
-    def test_urnetwork_turkey_group_wired_into_google_and_streaming(self):
-        tr_group = self.by_name["TR-URnetwork"]
-        self.assertEqual(tr_group["type"], "fallback")
-        self.assertEqual(tr_group["use"], [URNETWORK_TR_PROVIDER])
-        self.assertIn("TR-URnetwork", self.by_name["Google"]["proxies"])
+    def test_curated_groups_and_removed_legacy_groups(self):
+        self.assertEqual(
+            self.by_name["Google"]["proxies"],
+            ["US Fixed IP", "JP-Azure", "TR-URnetwork"],
+        )
+        self.assertNotIn("use", self.by_name["Google"])
+        self.assertEqual(
+            self.by_name["Anna's Archive"]["proxies"],
+            ["JP-Azure", "TR-URnetwork"],
+        )
+        self.assertEqual(
+            self.by_name["Research + AI"]["proxies"],
+            ["JP-Azure", "TW Fixed IP"],
+        )
+        self.assertNotIn("use", self.by_name["Research + AI"])
         self.assertIn("TR-URnetwork", self.by_name["Streaming"]["proxies"])
+        for removed in ("Premium", "Deezer", "Grok", "JP Express", "JP Fixed IP"):
+            self.assertNotIn(removed, self.by_name)
+        rules = yaml.safe_load(AFTER.read_text())["rules"]
+        for rule in rules:
+            parts = rule.split(",")
+            target = parts[-2] if parts[-1] in {"no-resolve", "src"} else parts[-1]
+            self.assertNotEqual(target, "Express", rule)
 
     def test_google_and_youtube_quic_rejected_before_routing(self):
         rules = yaml.safe_load(AFTER.read_text())["rules"]

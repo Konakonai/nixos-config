@@ -4,121 +4,77 @@ proxy-groups:
   proxies:
   - Auto
   - Express
-  - TW Fixed IP
-  - US Fixed IP
-  - JP Fixed IP
   - JP-Azure
-  - IN-NexIP-Sticky
-  - IN-NexIP-Rotating
+  - US Fixed IP
+  - TW Fixed IP
+  - US-NexIP-Sticky
   - DIRECT
   use:
   - glados
   filter: -Fixed-|-Balancer-|^(Fast|Balancer)-
-- name: Research + AI
-  type: select
-  proxies:
-  - US Fixed IP
-  - TW Fixed IP
-  - JP Fixed IP
-  - JP-Azure
-  - IN-NexIP-Sticky
-  - IN-NexIP-Rotating
-  use:
-  - glados
-  filter: -Fixed-
-- name: Grok
-  type: select
-  proxies:
-  - TW Fixed IP
-  use:
-  - glados
-  filter: ^TW-Fixed-
 - name: Google
   type: select
   proxies:
   - US Fixed IP
-  - JP Fixed IP
-  - TW Fixed IP
   - JP-Azure
   - TR-URnetwork
-  use:
-  - glados
-  filter: -Fixed-|^(JP|SG)-Express-X5-
+- name: Research + AI
+  type: select
+  proxies:
+  - JP-Azure
+  - TW Fixed IP
 - name: Streaming
   type: select
   proxies:
   - Express
   - Download
   - TR-URnetwork
-  use:
-  - glados
-  filter: -Fixed-|-Balancer-|^Balancer-
-- name: Deezer
-  type: select
-  proxies:
   - US Fixed IP
-  - JP Fixed IP
-  use:
-  - glados
-  filter: ^(US|JP)-Fixed-
+  - JP-Azure
 - name: Anna's Archive
   type: select
   proxies:
-  - JP Express
-  - Default Proxy
+  - JP-Azure
+  - TR-URnetwork
 - name: Developer
   type: select
   proxies:
+  - Auto
+  - Express
+  - JP-Azure
   - US Fixed IP
   - TW Fixed IP
-  - JP-Azure
-  - IN-NexIP-Sticky
-  - IN-NexIP-Rotating
-  use:
-  - glados
-  filter: -Fixed-|^Fast-
 - name: Download
   type: select
   proxies:
   - Download-Auto
   - Auto
-  - Default Proxy
+  - Express
   - US Fixed IP
   - DIRECT
-  use:
-  - glados
-  filter: ^(Fast|Download)-|-Fixed-
 - name: Steam
   type: select
   proxies:
   - US
   - DIRECT
   - Download
-  use:
-  - glados
-  filter: ^(Download|US-Balancer)-
-- name: Premium
-  type: select
-  proxies:
-  - Express
-  - US Fixed IP
-  use:
-  - glados
-  filter: -Fixed-
 - name: Apple
   type: select
   proxies:
   - DIRECT
-  use:
-  - glados
-  filter: ^US-(Balancer|Fixed)-
+  - US Fixed IP
+  - Auto
 - name: Microsoft
   type: select
   proxies:
   - DIRECT
-  use:
-  - glados
-  filter: ^US-(Balancer|Fixed)-
+  - US Fixed IP
+  - Auto
+- name: Ad Block
+  type: select
+  proxies:
+  - REJECT
+  - DIRECT
 - name: Auto-GLaDOS
   type: url-test
   hidden: true
@@ -166,15 +122,6 @@ proxy-groups:
   url: https://www.google.com/generate_204
   interval: 300
   lazy: true
-- name: JP Fixed IP
-  type: fallback
-  hidden: true
-  use:
-  - glados-fixed-ip
-  filter: ^JP-Fixed-
-  url: https://www.google.com/generate_204
-  interval: 300
-  lazy: true
 - name: TR-URnetwork
   type: fallback
   hidden: true
@@ -193,16 +140,6 @@ proxy-groups:
   url: https://www.gstatic.com/generate_204
   interval: 300
   lazy: true
-- name: JP Express
-  type: url-test
-  hidden: true
-  use:
-  - glados
-  filter: ^JP-Express-X5-
-  url: https://www.gstatic.com/generate_204
-  interval: 300
-  tolerance: 100
-  lazy: true
 - name: Download-Auto
   type: fallback
   hidden: true
@@ -219,15 +156,10 @@ proxy-groups:
   - Default Proxy
   - JP-Azure
   - DIRECT
-  - IN-NexIP-Sticky
+  - US-NexIP-Sticky
   url: https://update.glados-config.com/
   interval: 180
   lazy: true
-- name: Ad Block
-  type: select
-  proxies:
-  - REJECT
-  - DIRECT
 dns:
   enable: true
   prefer-h3: false
@@ -380,59 +312,17 @@ rules:
 - DOMAIN,captive.apple.com,DIRECT
 - DOMAIN-SUFFIX,glados.vip,US Fixed IP
 - DOMAIN-SUFFIX,glados.work,TW Fixed IP
-- DOMAIN-SUFFIX,ipinfo.io,Default Proxy
-- DOMAIN-SUFFIX,ip-api.com,Default Proxy
-- DOMAIN-SUFFIX,ipapi.co,Default Proxy
-- DOMAIN-SUFFIX,ipify.org,Default Proxy
-- DOMAIN-SUFFIX,icanhazip.com,Default Proxy
-- DOMAIN-SUFFIX,ifconfig.me,Default Proxy
-- DOMAIN-SUFFIX,ifconfig.co,Default Proxy
-- DOMAIN-SUFFIX,checkip.amazonaws.com,Default Proxy
-- DOMAIN-SUFFIX,ipecho.net,Default Proxy
-- DOMAIN-SUFFIX,myip.com,Default Proxy
-- DOMAIN-SUFFIX,whatismyip.com,Default Proxy
-- DOMAIN-SUFFIX,whatismyipaddress.com,Default Proxy
-- DOMAIN-SUFFIX,whoer.net,Default Proxy
-- DOMAIN-SUFFIX,ipleak.net,Default Proxy
-- DOMAIN-SUFFIX,ipleak.org,Default Proxy
-- DOMAIN-SUFFIX,ip.me,Default Proxy
-- DOMAIN-SUFFIX,ip.sb,Default Proxy
-- DOMAIN-SUFFIX,ip.gs,Default Proxy
 - DOMAIN-SUFFIX,ip138.com,Default Proxy
 - DOMAIN-SUFFIX,ipip.net,Default Proxy
 - DOMAIN-SUFFIX,cip.cc,Default Proxy
 - DOMAIN-SUFFIX,myip.la,Default Proxy
-- DOMAIN-SUFFIX,ip.skk.moe,Default Proxy
-- DOMAIN-SUFFIX,ip.tool.lu,Default Proxy
-- DOMAIN-SUFFIX,dnsleaktest.com,Default Proxy
-- DOMAIN-SUFFIX,dnsleak.com,Default Proxy
-- DOMAIN-SUFFIX,browserleaks.com,Default Proxy
-- DOMAIN-SUFFIX,bash.ws,Default Proxy
-- DOMAIN-SUFFIX,webrtc-leak.glitch.me,Default Proxy
-- DOMAIN-SUFFIX,ip2location.com,Default Proxy
-- DOMAIN-SUFFIX,maxmind.com,Default Proxy
-- DOMAIN-SUFFIX,geoiplookup.net,Default Proxy
-- DOMAIN-SUFFIX,db-ip.com,Default Proxy
-- DOMAIN-SUFFIX,ipgeolocation.io,Default Proxy
-- DOMAIN-SUFFIX,ipstack.com,Default Proxy
-- DOMAIN-SUFFIX,ipdata.co,Default Proxy
-- DOMAIN-SUFFIX,abstractapi.com,Default Proxy
-- DOMAIN-SUFFIX,ip-score.com,Default Proxy
-- DOMAIN-SUFFIX,speedtest.net,Default Proxy
-- DOMAIN-SUFFIX,fast.com,Default Proxy
-- DOMAIN-SUFFIX,speedof.me,Default Proxy
-- DOMAIN-KEYWORD,whatismyip,Default Proxy
-- DOMAIN-KEYWORD,myipaddress,Default Proxy
-- DOMAIN-KEYWORD,ipleak,Default Proxy
-- DOMAIN-KEYWORD,ipcheck,Default Proxy
-- DOMAIN-KEYWORD,checkip,Default Proxy
 - DOMAIN-SUFFIX,apple.com.cn,Apple
 - DOMAIN-SUFFIX,files.oaiusercontent.com,Download
 - AND,((NETWORK,UDP),(DST-PORT,443),(GEOSITE,youtube)),REJECT
 - AND,((NETWORK,UDP),(DST-PORT,443),(GEOSITE,google)),REJECT
 - DOMAIN-SUFFIX,googleapis.cn,Google
 - DOMAIN-SUFFIX,ggpht.com,Google
-- DOMAIN-SUFFIX,az764295.vo.msecnd.net,Express
+- DOMAIN-SUFFIX,az764295.vo.msecnd.net,Download
 - DOMAIN-SUFFIX,csgo.wmsj.cn,Steam
 - DOMAIN-SUFFIX,msecnd.net,Default Proxy
 - DOMAIN-SUFFIX,crates.io,Developer
@@ -448,7 +338,6 @@ rules:
 - DOMAIN-KEYWORD,msft,Microsoft
 - GEOSITE,apple,Apple
 - DOMAIN-SUFFIX,applimg.com,Apple
-- DOMAIN-KEYWORD,apple,Apple
 - DOMAIN-KEYWORD,icloud,Apple
 - DOMAIN-KEYWORD,itunes,Apple
 - GEOSITE,whatsapp,Default Proxy
@@ -497,9 +386,9 @@ rules:
 - DOMAIN-SUFFIX,cloudcode-pa.googleapis.com,Google
 - DOMAIN-SUFFIX,groq.com,Research + AI
 - DOMAIN-SUFFIX,perplexity.ai,Research + AI
-- GEOSITE,xai,Grok
+- GEOSITE,xai,Research + AI
 - GEOSITE,category-ai-!cn,Research + AI
-- DOMAIN-SUFFIX,xai.com,Grok
+- DOMAIN-SUFFIX,xai.com,Research + AI
 - DOMAIN-SUFFIX,downloads.cursor.com,Download
 - GEOSITE,cursor,Research + AI
 - DOMAIN-SUFFIX,together.ai,Research + AI
@@ -578,8 +467,8 @@ rules:
 - DOMAIN-SUFFIX,netflix.com.edgesuite.net,Streaming
 - GEOSITE,category-porn,Streaming
 - GEOSITE,disney,Streaming
-- DOMAIN-SUFFIX,deezer.com,Deezer
-- DOMAIN-SUFFIX,dzcdn.net,Deezer
+- DOMAIN-SUFFIX,deezer.com,Streaming
+- DOMAIN-SUFFIX,dzcdn.net,Streaming
 - DOMAIN-KEYWORD,annas-archive,Anna's Archive
 - GEOSITE,spotify,Streaming
 - GEOSITE,twitch,Streaming
@@ -608,11 +497,6 @@ rules:
 - GEOSITE,hbo,Streaming
 - DOMAIN-KEYWORD,netflix,Streaming
 - DOMAIN-KEYWORD,twitch,Streaming
-- DOMAIN-KEYWORD,porn,Streaming
-- DOMAIN-KEYWORD,xxx,Streaming
-- DOMAIN-KEYWORD,xnxx,Streaming
-- DOMAIN-KEYWORD,hentai,Streaming
-- DOMAIN-KEYWORD,adult,Streaming
 - GEOSITE,gitlab,Developer
 - DOMAIN-SUFFIX,yarnpkg.com,Developer
 - DOMAIN-SUFFIX,unpkg.com,Developer
@@ -628,7 +512,6 @@ rules:
 - DOMAIN-SUFFIX,render.com,Developer
 - DOMAIN-SUFFIX,fly.io,Developer
 - DOMAIN-SUFFIX,replit.com,Developer
-- DOMAIN-SUFFIX,glitch.com,Developer
 - DOMAIN-SUFFIX,supabase.com,Developer
 - DOMAIN-SUFFIX,supabase.co,Developer
 - DOMAIN-SUFFIX,planetscale.com,Developer
@@ -653,35 +536,28 @@ rules:
 - DOMAIN-SUFFIX,clickup.com,Developer
 - DOMAIN-SUFFIX,monday.com,Developer
 - DOMAIN-KEYWORD,github,Developer
-- GEOSITE,adobe,Express
-- DOMAIN-SUFFIX,adobedownloads.edgesuite.net,Express
-- GEOSITE,jetbrains,Express
-- DOMAIN-SUFFIX,edgedl.me.gvt1.com,Express
-- DOMAIN-SUFFIX,redirector.gvt1.com,Express
-- GEOSITE,mozilla,Express
-- DOMAIN-SUFFIX,wetransfer.com,Express
-- DOMAIN-SUFFIX,we.tl,Express
-- DOMAIN-SUFFIX,send-anywhere.com,Express
-- DOMAIN-SUFFIX,sendgb.com,Express
-- DOMAIN-SUFFIX,transfer.sh,Express
-- DOMAIN-SUFFIX,file.io,Express
-- DOMAIN-SUFFIX,gofile.io,Express
-- DOMAIN-SUFFIX,anonfiles.com,Express
-- DOMAIN-SUFFIX,bayfiles.com,Express
-- DOMAIN-SUFFIX,fileditch.com,Express
-- DOMAIN-SUFFIX,archive.org,Express
-- DOMAIN-SUFFIX,catbox.moe,Express
-- DOMAIN-SUFFIX,imgur.com,Express
-- DOMAIN-SUFFIX,streamable.com,Express
-- DOMAIN-SUFFIX,ufile.io,Express
-- DOMAIN-SUFFIX,uploadfiles.io,Express
-- DOMAIN-SUFFIX,zippyshare.com,Express
-- DOMAIN-SUFFIX,1fichier.com,Express
-- DOMAIN-SUFFIX,rapidgator.net,Express
-- DOMAIN-SUFFIX,uploaded.net,Express
-- DOMAIN-SUFFIX,ul.to,Express
-- DOMAIN-SUFFIX,turbobit.net,Express
-- DOMAIN-SUFFIX,nitroflare.com,Express
+- GEOSITE,adobe,Download
+- DOMAIN-SUFFIX,adobedownloads.edgesuite.net,Download
+- GEOSITE,jetbrains,Download
+- DOMAIN-SUFFIX,edgedl.me.gvt1.com,Download
+- DOMAIN-SUFFIX,redirector.gvt1.com,Download
+- GEOSITE,mozilla,Default Proxy
+- DOMAIN-SUFFIX,wetransfer.com,Download
+- DOMAIN-SUFFIX,we.tl,Download
+- DOMAIN-SUFFIX,send-anywhere.com,Download
+- DOMAIN-SUFFIX,sendgb.com,Download
+- DOMAIN-SUFFIX,gofile.io,Download
+- DOMAIN-SUFFIX,fileditch.com,Download
+- DOMAIN-SUFFIX,archive.org,Default Proxy
+- DOMAIN-SUFFIX,catbox.moe,Default Proxy
+- DOMAIN-SUFFIX,imgur.com,Default Proxy
+- DOMAIN-SUFFIX,streamable.com,Default Proxy
+- DOMAIN-SUFFIX,ufile.io,Download
+- DOMAIN-SUFFIX,uploadfiles.io,Download
+- DOMAIN-SUFFIX,1fichier.com,Download
+- DOMAIN-SUFFIX,rapidgator.net,Download
+- DOMAIN-SUFFIX,turbobit.net,Download
+- DOMAIN-SUFFIX,nitroflare.com,Download
 - GEOSITE,steam,Steam
 - DOMAIN-SUFFIX,steamcdn-a.akamaihd.net,Steam
 - DOMAIN-SUFFIX,steampipe.akamaized.net,Steam
@@ -724,9 +600,6 @@ rules:
 - DOMAIN-SUFFIX,bunnycdn.com,Default Proxy
 - DOMAIN-SUFFIX,cdnjs.com,Default Proxy
 - DOMAIN-SUFFIX,bootstrapcdn.com,Default Proxy
-- DOMAIN-KEYWORD,cloudflare,Default Proxy
-- DOMAIN-KEYWORD,fastly,Default Proxy
-- DOMAIN-KEYWORD,jsdelivr,Default Proxy
 - GEOSITE,tiktok,US
 - DOMAIN-SUFFIX,byteoversea.com,US
 - DOMAIN-SUFFIX,ibytedtos.com,US
