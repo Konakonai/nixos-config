@@ -1,5 +1,6 @@
 {
   config,
+  hostProfile,
   lib,
   pkgs,
   ...
@@ -23,6 +24,7 @@ let
     name = "urnetwork-tr-picker";
     runtimeInputs = [
       pickerPython
+      pkgs.android-tools
       pkgs.curl
     ];
     text = ''
@@ -33,6 +35,7 @@ let
         --lock-file ${urnetworkStateDir}/.picker.lock \
         --mihomo-config ${configFile} \
         --group ${urnetworkGroup} \
+        --adb-vendor-keys ${lib.escapeShellArg "${hostProfile.user.homeDirectory}/.android/adbkey"} \
         "$@"
     '';
   };

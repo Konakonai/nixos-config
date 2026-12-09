@@ -6,10 +6,12 @@ import base64
 import datetime as dt
 import fcntl
 import grp
+import hashlib
 import json
 import os
 from pathlib import Path
 import re
+import shutil
 import subprocess
 import sys
 import tempfile
@@ -29,6 +31,11 @@ DEFAULT_MIHOMO_API = "http://127.0.0.1:9090"
 DEFAULT_PROVIDER_NAME = "urnetwork-tr"
 DEFAULT_DIALER_PROXY = "Auto"
 DEFAULT_GROUP = "urnetwork-tr"
+DEFAULT_PHONE_ADB_TCP = "100.121.227.28:5555"
+DEFAULT_PHONE_PROVIDER_FILE = (
+    "/data/user/0/com.boxproxy.box/files/box/mihomo/proxy_provider/urnetwork-tr.yaml"
+)
+DEFAULT_PHONE_MIHOMO_PORT = 9090
 CREATE_MIN_INTERVAL_SEC = 13.5
 
 GOOGLE_TR_RE = re.compile(
@@ -340,6 +347,166 @@ def reload_mihomo_provider(
         return False
 
 
+def parse_adb_devices(output: str) -> list[str]:
+    usb: list[str] = []
+    tcp: list[str] = []
+    for line in output.splitlines():
+        parts = line.strip().split()
+        if len(parts) >= 2 and parts[1] == "device":
+            serial = parts[0]
+            if ":" in serial:
+                tcp.append(serial)
+            else:
+                usb.append(serial)
+    return usb + tcp
+
+
+def adb_env(adb_vendor_keys: str) -> dict[str, str]:
+    env = dict(os.environ)
+    if adb_vendor_keys:
+        env["ADB_VENDOR_KEYS"] = adb_vendor_keys
+    return env
+
+
+def resolve_phone_serial(phone_adb_tcp: str, env: dict[str, str]) -> str | None:
+    if not shutil.which("adb"):
+        return None
+    res = subprocess.run(
+        ["adb", "devices"],
+        capture_output=True,
+        text=True,
+        timeout=5,
+        env=env,
+    )
+    serials = parse_adb_devices(res.stdout)
+    if serials:
+        return serials[0]
+    if not phone_adb_tcp:
+        return None
+    try:
+        subprocess.run(
+            ["adb", "connect", phone_adb_tcp],
+            capture_output=True,
+            text=True,
+            timeout=4,
+            env=env,
+        )
+        res2 = subprocess.run(
+            ["adb", "devices"],
+            capture_output=True,
+            text=True,
+            timeout=5,
+            env=env,
+        )
+    except subprocess.TimeoutExpired:
+        return None
+    serials = parse_adb_devices(res2.stdout)
+    return serials[0] if serials else None
+
+
+def sync_phone_provider(
+    provider_path: Path, args: argparse.Namespace, *, force_reload: bool = False
+) -> bool:
+    if args.no_phone_sync or not provider_path.is_file():
+        return False
+    env = adb_env(args.adb_vendor_keys)
+    try:
+        serial = resolve_phone_serial(args.phone_adb_tcp, env)
+        if not serial:
+            log("Phone ADB not reachable; skipping phone Box sync")
+            return False
+
+        remote_file = args.phone_provider_file
+        remote_dir = os.path.dirname(remote_file)
+        local_bytes = provider_path.read_bytes()
+        local_sha = hashlib.sha256(local_bytes).hexdigest()
+
+        check_dir = subprocess.run(
+            ["adb", "-s", serial, "shell", "-n", f'su -c "test -d {remote_dir}"'],
+            capture_output=True,
+            timeout=8,
+            env=env,
+        )
+        if check_dir.returncode != 0:
+            log(f"Phone Box provider dir missing on {serial}; skipping phone sync")
+            return False
+
+        remote_sha_res = subprocess.run(
+            [
+                "adb",
+                "-s",
+                serial,
+                "shell",
+                "-n",
+                f'su -c "sha256sum {remote_file} 2>/dev/null || true"',
+            ],
+            capture_output=True,
+            text=True,
+            timeout=8,
+            env=env,
+        )
+        remote_sha = (remote_sha_res.stdout.strip().split() or [""])[0]
+        if remote_sha == local_sha and not force_reload:
+            log(f"Phone Box ({serial}) provider already up to date")
+            return True
+
+        remote_tmp = f"{remote_file}.tmp"
+        push_cmd = (
+            f"cat > {remote_tmp} && "
+            f'owner=$(stat -c %u:%g {remote_dir}) && '
+            f'chown "$owner" {remote_tmp} && '
+            f"chmod 600 {remote_tmp} && "
+            f"mv {remote_tmp} {remote_file}"
+        )
+        subprocess.run(
+            ["adb", "-s", serial, "shell", f"su -c '{push_cmd}'"],
+            input=local_bytes,
+            capture_output=True,
+            timeout=15,
+            check=True,
+            env=env,
+        )
+
+        fwd = subprocess.run(
+            [
+                "adb",
+                "-s",
+                serial,
+                "forward",
+                "tcp:0",
+                f"tcp:{args.phone_mihomo_port}",
+            ],
+            capture_output=True,
+            text=True,
+            timeout=8,
+            check=True,
+            env=env,
+        )
+        local_port = fwd.stdout.strip().splitlines()[-1].strip()
+        try:
+            req = urllib.request.Request(
+                f"http://127.0.0.1:{local_port}/providers/proxies/{args.provider_name}",
+                method="PUT",
+            )
+            with urllib.request.urlopen(req, timeout=10) as resp:
+                ok = 200 <= resp.status < 300
+        finally:
+            subprocess.run(
+                ["adb", "-s", serial, "forward", "--remove", f"tcp:{local_port}"],
+                capture_output=True,
+                timeout=5,
+                env=env,
+            )
+        log(
+            f"Synced provider to phone Box ({serial}) and reloaded "
+            f"'{args.provider_name}' (ok={ok})"
+        )
+        return ok
+    except Exception as exc:
+        log(f"Warning: phone Box sync skipped ({exc})")
+        return False
+
+
 def publish_selection(
     *,
     client_id: str,
@@ -373,6 +540,8 @@ def publish_selection(
     )
     if reloaded:
         log(f"Reloaded mihomo proxy-provider '{args.provider_name}'")
+
+    sync_phone_provider(provider_path, args)
 
     state = {
         "client_id": client_id,
@@ -424,6 +593,10 @@ def run_picker(args: argparse.Namespace) -> int:
             return 1
         print(json.dumps(state, indent=2, ensure_ascii=False))
         return 0
+
+    if args.sync_phone:
+        ok = sync_phone_provider(Path(args.provider_file), args, force_reload=True)
+        return 0 if ok else 1
 
     token = Path(args.api_key_file).read_text(encoding="utf-8").strip()
     if not token:
@@ -566,6 +739,14 @@ def parse_args(argv: list[str] | None = None) -> argparse.Namespace:
     parser.add_argument("--provider-name", default=DEFAULT_PROVIDER_NAME)
     parser.add_argument("--dialer-proxy", default=DEFAULT_DIALER_PROXY)
     parser.add_argument("--group", default=DEFAULT_GROUP)
+    parser.add_argument("--phone-adb-tcp", default=DEFAULT_PHONE_ADB_TCP)
+    parser.add_argument("--phone-provider-file", default=DEFAULT_PHONE_PROVIDER_FILE)
+    parser.add_argument(
+        "--phone-mihomo-port", type=int, default=DEFAULT_PHONE_MIHOMO_PORT
+    )
+    parser.add_argument("--adb-vendor-keys", default="")
+    parser.add_argument("--no-phone-sync", action="store_true")
+    parser.add_argument("--sync-phone", action="store_true")
     parser.add_argument("--max-score", type=int, default=50)
     parser.add_argument("--force", action="store_true")
     parser.add_argument("--dry-run", action="store_true")

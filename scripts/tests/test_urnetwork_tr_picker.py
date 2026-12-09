@@ -73,6 +73,19 @@ class UrnetworkTrPickerTest(unittest.TestCase):
         self.assertEqual(loc["country_code"], "tr")
         self.assertEqual(loc["country_location_id"], "tr-loc-1")
 
+    def test_parse_adb_devices_prefers_usb_and_skips_non_ready(self):
+        output = (
+            "List of devices attached\n"
+            "100.121.227.28:5555\tdevice\n"
+            "deadbeef\tunauthorized\n"
+            "3b8fd715\tdevice\n"
+            "offline1\toffline\n"
+        )
+        self.assertEqual(
+            PICKER.parse_adb_devices(output),
+            ["3b8fd715", "100.121.227.28:5555"],
+        )
+
 
 if __name__ == "__main__":
     unittest.main()
