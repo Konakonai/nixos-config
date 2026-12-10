@@ -7,11 +7,11 @@
 
 let
   pname = "gemini-api";
-  version = "0.6.0";
+  version = "0.7.0";
 
   src = fetchurl {
     url = "https://github.com/google-gemini/gemini-api-cli/releases/download/v${version}/gemini-api_Linux_x86_64.tar.gz";
-    hash = "sha256-+ciTfI4t+TuQCIYhfb4tNwqESQhMhr0cns438ty2lEw=";
+    hash = "sha256-+jKNLgEY9xzw28A7BJV3otfUftSY+snS8UYOvzHgyr0=";
   };
 in
 stdenvNoCC.mkDerivation {
