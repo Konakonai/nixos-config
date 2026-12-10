@@ -47,6 +47,7 @@ in
     stalled-download-timeout = 30;
     http-connections = 10;
     narinfo-cache-negative-ttl = 3600;
+    fallback = true;
     fsync-metadata = false;
   };
 
