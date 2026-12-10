@@ -45,7 +45,7 @@ in
 
     connect-timeout = 10;
     stalled-download-timeout = 30;
-    http-connections = 25;
+    http-connections = 10;
     narinfo-cache-negative-ttl = 3600;
     fsync-metadata = false;
   };
