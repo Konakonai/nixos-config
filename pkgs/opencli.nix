@@ -9,19 +9,19 @@
 
 let
   pname = "opencli";
-  version = "2.0.3";
+  version = "2.1.0";
 
   src = fetchurl {
     url = "https://registry.npmjs.org/@jackwener/opencli/-/opencli-${version}.tgz";
-    hash = "sha256-Xo0og32H9EyycqzAwHB67ARpyuV5yt9x/gCRyYSXmRg=";
+    hash = "sha256-QQkedAOxgKGrWstVkKA4bHGeVWW3bpijjDkTB0WXzrY=";
   };
 
   lockFile = fetchurl {
     url = "https://raw.githubusercontent.com/jackwener/OpenCLI/v${version}/package-lock.json";
-    hash = "sha256-ti58grFtdc07ontoExStGi6zfCDElU64EXBypXWS8VM=";
+    hash = "sha256-mVcCVjuiKAwVMDK4vYitr7ihFQh9zXIL3u3rhwt3D08=";
   };
 
-  npmDepsHash = "sha256-SaBAQ/7cYtrU3ADJFnMNOXECb6VdstHIMH5FW7DoN7Q=";
+  npmDepsHash = "sha256-iLCDZi7mhE7CwWQU249TDkPkTMfn95kLKXjfS6IIrdo=";
 
   postPatch = ''
     jq 'del(.packages[] | select(.dev == true)) | del(.packages[""].devDependencies)' \
