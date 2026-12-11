@@ -7,12 +7,7 @@
 
 let
   inherit (hostProfile.graphics) nvidia;
-  nvidiaBase = config.boot.kernelPackages.nvidiaPackages.stable;
-  nvidiaPackage = nvidiaBase // {
-    open = nvidiaBase.open.overrideAttrs (old: {
-      patches = (old.patches or [ ]) ++ [ ../../patches/nvidia-open-linux-7.3-rtd3.patch ];
-    });
-  };
+  nvidiaPackage = config.boot.kernelPackages.nvidiaPackages.stable;
 in
 {
   boot.extraModprobeConfig = ''
