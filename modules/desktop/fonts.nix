@@ -12,43 +12,43 @@ let
   fontMappings = [
     {
       from = "黑体";
-      to = lilyaTheme.fonts.sans;
+      to = lilyaTheme.fonts.cjkSans;
     }
     {
       from = "SimHei";
-      to = lilyaTheme.fonts.sans;
+      to = lilyaTheme.fonts.cjkSans;
     }
     {
       from = "华文细黑";
-      to = lilyaTheme.fonts.sans;
+      to = lilyaTheme.fonts.cjkSans;
     }
     {
       from = "STXihei";
-      to = lilyaTheme.fonts.sans;
+      to = lilyaTheme.fonts.cjkSans;
     }
     {
       from = "华文中宋";
-      to = lilyaTheme.fonts.serif;
+      to = lilyaTheme.fonts.cjkSerif;
     }
     {
       from = "STZhongsong";
-      to = lilyaTheme.fonts.serif;
+      to = lilyaTheme.fonts.cjkSerif;
     }
     {
       from = "仿宋";
-      to = lilyaTheme.fonts.serif;
+      to = lilyaTheme.fonts.cjkSerif;
     }
     {
       from = "FangSong";
-      to = lilyaTheme.fonts.serif;
+      to = lilyaTheme.fonts.cjkSerif;
     }
     {
       from = "楷体";
-      to = lilyaTheme.fonts.serif;
+      to = lilyaTheme.fonts.cjkSerif;
     }
     {
       from = "KaiTi";
-      to = lilyaTheme.fonts.serif;
+      to = lilyaTheme.fonts.cjkSerif;
     }
   ];
 
@@ -151,12 +151,12 @@ in
 
       sansSerif = [
         lilyaTheme.fonts.sans
-        "Noto Sans"
+        lilyaTheme.fonts.cjkSans
       ];
 
       serif = [
         lilyaTheme.fonts.serif
-        "Noto Serif"
+        lilyaTheme.fonts.cjkSerif
       ];
 
       emoji = [

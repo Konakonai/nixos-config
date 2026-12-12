@@ -32,8 +32,10 @@ in
   cursorSize = 32;
 
   fonts = {
-    sans = "Noto Sans CJK SC";
-    serif = "Noto Serif CJK SC";
+    sans = "Noto Sans";
+    serif = "Noto Serif";
+    cjkSans = "Noto Sans CJK SC";
+    cjkSerif = "Noto Serif CJK SC";
     mono = "JetBrains Maple Mono";
     size = 11;
     terminalSize = 12;

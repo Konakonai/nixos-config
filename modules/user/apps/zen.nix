@@ -33,11 +33,11 @@ in
         "zen.widget.linux.transparency" = false;
 
         "font.default.zh-CN" = "sans-serif";
-        "font.name.sans-serif.zh-CN" = lilyaTheme.fonts.sans;
-        "font.name.serif.zh-CN" = lilyaTheme.fonts.serif;
+        "font.name.sans-serif.zh-CN" = lilyaTheme.fonts.cjkSans;
+        "font.name.serif.zh-CN" = lilyaTheme.fonts.cjkSerif;
         "font.name.monospace.zh-CN" = lilyaTheme.fonts.mono;
-        "font.name.sans-serif.x-western" = "Noto Sans";
-        "font.name.serif.x-western" = "Noto Serif";
+        "font.name.sans-serif.x-western" = lilyaTheme.fonts.sans;
+        "font.name.serif.x-western" = lilyaTheme.fonts.serif;
         "font.name.monospace.x-western" = lilyaTheme.fonts.mono;
 
         "layout.spellcheckDefault" = 0;
