@@ -49,6 +49,15 @@ in
     narinfo-cache-negative-ttl = 3600;
     fallback = true;
     fsync-metadata = false;
+
+    max-jobs = 4;
+    cores = 8;
+  };
+
+  systemd.services.nix-daemon.serviceConfig = {
+    OOMScoreAdjust = 500;
+    MemoryHigh = "20G";
+    MemoryMax = "24G";
   };
 
   systemd.tmpfiles.rules = [
