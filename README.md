@@ -53,7 +53,7 @@ running **Niri + Noctalia** (Catppuccin Lavender Light) with **Plasma Wayland** 
 | **Theme** | Catppuccin Lavender Light (`adw-gtk3`, `klassy` Qt6, Colloid icons, synced via Noctalia templates) |
 | **Terminal & CLI** | Fish + Starship, Kitty, Yazi, Fastfetch, `btop`, `ripgrep`, `fd`, `direnv` |
 | **Editor & Browsers** | Zed, Zen Browser (Beta), Brave Origin, Chromium |
-| **Input Method** | Fcitx5 + Rime (`rime-ice`) + patched `fcitx5-configtool` |
+| **Input Method** | Fcitx5 + Rime (`rime-ice`) + `fcitx5-configtool` |
 | **Networking & Proxy** | Mihomo TUN (AWAvenue + GEOSITE rules), NetworkManager (Wi-Fi + USB LTE modem), Tailscale |
 | **Phone & Media** | [NectarLink](https://github.com/thtbee/nectarlink) (webcam, uinput, clipboard, Tailscale QUIC), OpenList + rclone + Jellyfin, Beets |
 | **Secrets & Backups** | `agenix` (`secrets/*.age`), daily `restic` to Seoul SFTP + Google Drive |
@@ -79,11 +79,11 @@ All imports are explicit—no `lib/` abstraction layer and no directory auto-sca
 │   ├── desktop/                 # Session & visuals: display/, fonts, fcitx5, niri/, noctalia, plasma, theme, mime
 │   └── user/                    # Workflows & apps: shell, nixos-tools, packages, ai, gaming, music, apps/
 ├── pkgs/                        # Local packages & upstream overrides (exported as pkgs.lilya)
-├── patches/                     # Minimal upstream patches (fcitx5-configtool, noctalia-mihomo-control)
+├── patches/                     # Minimal upstream patches (noctalia-mihomo-control)
 ├── scripts/ + scripts/tests/    # Standalone hardware/ops scripts & regression tests (SYSROOT-injectable)
 ├── checks/                      # Flake checks (lint, configuration regressions, niri KDL validation)
 ├── assets/ secrets/             # Static assets (wallpapers, templates, preview) & agenix secrets
-└── docs/                        # Out-of-band external machine runbooks (music server, router, backup VPS)
+└── docs/                        # Build/cache notes & external machine runbooks (music server, router, backup VPS)
 ```
 
 ---
@@ -115,9 +115,12 @@ nix fmt
 nix flake check --no-build --no-update-lock-file
 nix build .#checks.x86_64-linux.{configuration,lint,niri-config} --no-link
 
+upgrade          # merge the CI-built auto-update PR, pull, then rebuild/bootbuild (--fresh: run CI first)
 update-pins      # parallel flake update + version-probed nix-update + flatpak update (leaves diff uncommitted)
 config-drift noctalia|zed   # inspect GUI overrides vs Nix default layer
 ```
+
+Build caching, the list of locally compiled variants, and build memory limits are documented in [docs/nix-builds.md](docs/nix-builds.md) (in Chinese).
 
 ### Exported Packages
 
