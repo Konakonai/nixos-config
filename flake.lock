@@ -180,11 +180,11 @@
         ]
       },
       "locked": {
-        "lastModified": 1797356136,
-        "narHash": "sha256-GrhJzFBRYgf2C6IE50wagK8HWeB7XtdK3Xusahe3iIA=",
+        "lastModified": 1797371417,
+        "narHash": "sha256-V1qMrcLfTx2ZBMMvtiCD0QTyU7w/i0rb0r5kR76caq8=",
         "owner": "thtbee",
         "repo": "nectarlink",
-        "rev": "d52ee4fe9a606072ff611e216f82b130e456cae3",
+        "rev": "bd8a2510e97d4279947641fe59edb94a7fb23d5f",
         "type": "github"
       },
       "original": {

@@ -8,33 +8,7 @@
 }:
 
 let
-  ffmpeg = pkgs.ffmpeg_8.override {
-    withCuda = false;
-    withCudaLLVM = false;
-    withNvcodec = false;
-    withNvdec = false;
-    withNvenc = false;
-  };
-  nectarlink =
-    inputs.nectarlink.packages.${pkgs.stdenv.hostPlatform.system}.default.overrideAttrs
-      (old: {
-        nativeBuildInputs = old.nativeBuildInputs ++ [ pkgs.patchelf ];
-        buildInputs = map (p: if lib.hasPrefix "ffmpeg" (p.pname or "") then ffmpeg else p) old.buildInputs;
-        postFixup = ''
-          patchelf --add-rpath "${
-            lib.makeLibraryPath [
-              pkgs.libGL
-              pkgs.vulkan-loader
-              pkgs.libx11
-              pkgs.libxkbcommon
-              pkgs.libxtst
-              ffmpeg
-              pkgs.openh264
-              pkgs.lame
-            ]
-          }" $out/bin/.nectarlink-desktop-wrapped
-        '';
-      });
+  nectarlink = inputs.nectarlink.packages.${pkgs.stdenv.hostPlatform.system}.default;
 
   autostart = pkgs.writeShellApplication {
     name = "nectarlink-autostart";
