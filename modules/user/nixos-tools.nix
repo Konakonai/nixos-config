@@ -76,6 +76,22 @@ let
     '';
   };
 
+  upgrade = pkgs.writeShellApplication {
+    name = "upgrade";
+    runtimeInputs = [
+      pkgs.coreutils
+      pkgs.gh
+      pkgs.git
+      pkgs.gnused
+      pkgs.jq
+      rebuild
+      bootbuild
+    ];
+    text = ''
+      exec ${pkgs.bash}/bin/bash ${../../scripts/upgrade.sh} ${lib.escapeShellArg hostProfile.user.nixosConfigPath} "$@"
+    '';
+  };
+
   defaultsDir = "${config.xdg.dataHome}/nixos-config/defaults";
   noctaliaDefaults = config.xdg.configFile."noctalia/config.toml".source;
   jsonc = ../../scripts/jsonc.py;
@@ -129,6 +145,7 @@ in
     bootbuild
     prefetchHeavy
     update-pins
+    upgrade
     configDrift
   ];
 }
