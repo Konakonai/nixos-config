@@ -9,12 +9,12 @@
 
 let
   pname = "antigravity";
-  version = "2.39.0";
-  buildId = "6460267027103744";
+  version = "2.41.1";
+  buildId = "6030960702128128";
 
   src = fetchurl {
     url = "https://storage.googleapis.com/antigravity-public/antigravity-hub/${version}-${buildId}/linux-x64/Antigravity.tar.gz";
-    hash = "sha256-DzK2Kp/Gpy9lsz8HluDEqhrhmfemnAWB3sNsXvkphqA=";
+    hash = "sha256-2bpA/8ZzPGzhnOUuPcuSw1RQWowg8dp1OLENZZHKKDk=";
   };
 
   runtimeLibs = with pkgs; [
@@ -96,9 +96,6 @@ stdenv.mkDerivation {
                      "win.contentView.on('bounds-changed', updateBounds);" \
       --replace-fail "win.off?.('resize', updateBounds);" \
                      "win.contentView.off('bounds-changed', updateBounds);"
-
-    substituteInPlace app/dist/utils.js \
-      --replace-fail "titleBarOverlay: isMacOS()" "titleBarOverlay: true"
 
     substituteInPlace app/dist/services/settingsService.js \
       --replace-fail "[SettingKey.RUN_IN_BACKGROUND, process.platform === 'darwin']" \
