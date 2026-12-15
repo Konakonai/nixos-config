@@ -9,16 +9,10 @@
 let
   inherit (lilyaTheme) palette;
 
-  fcitx5Configtool = pkgs.qt6Packages.fcitx5-configtool.overrideAttrs (oldAttrs: {
-    patches = (oldAttrs.patches or [ ]) ++ [
-      ../../patches/fcitx5-configtool-normal-addon-title-weight.patch
-    ];
-  });
-
   fcitx5Addons = with pkgs; [
     fcitx5-gtk
     qt6Packages.fcitx5-qt
-    fcitx5Configtool
+    qt6Packages.fcitx5-configtool
     catppuccin-fcitx5
     (fcitx5-rime.override {
       rimeDataPkgs = with pkgs; [
@@ -30,7 +24,6 @@ let
 
   fcitx5Package = pkgs.qt6Packages.fcitx5-with-addons.override {
     addons = fcitx5Addons;
-    fcitx5-configtool = fcitx5Configtool;
   };
 
   catppuccinLavenderLightThemeConfig = pkgs.writeText "theme.conf" ''

@@ -110,6 +110,8 @@ let
   '';
 in
 {
+  programs.xwayland.defaultFontPath = "";
+
   fonts = {
     fontDir.enable = true;
 

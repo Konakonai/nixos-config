@@ -33,12 +33,14 @@ let
     set -euo pipefail
 
     xset="${pkgs.xset}/bin/xset"
-    font_dir="${pkgs.unifont}/share/fonts"
+    font_dirs=(/run/current-system/sw/share/X11/fonts "${pkgs.unifont}/share/fonts")
 
     for _ in {1..50}; do
       if "$xset" q >/dev/null 2>&1; then
-        "$xset" -fp "$font_dir" >/dev/null 2>&1 || true
-        "$xset" +fp "$font_dir" >/dev/null 2>&1 || true
+        for font_dir in "''${font_dirs[@]}"; do
+          "$xset" -fp "$font_dir" >/dev/null 2>&1 || true
+          "$xset" +fp "$font_dir" >/dev/null 2>&1 || true
+        done
         "$xset" fp rehash >/dev/null 2>&1 || true
         exit 0
       fi
