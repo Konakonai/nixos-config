@@ -78,6 +78,34 @@ in
         }
       ];
     };
+
+    wireplumber.extraConfig."52-jack-profile-switch" = {
+      "wireplumber.settings"."device.restore-profile" = false;
+      "wireplumber.components" = [
+        {
+          name = "device/select-profile-on-route-change.lua";
+          type = "script/lua";
+          provides = "custom.select-profile-on-route-change";
+        }
+      ];
+      "wireplumber.profiles".main."custom.select-profile-on-route-change" = "required";
+    };
+    wireplumber.extraScripts."device/select-profile-on-route-change.lua" = ''
+      SimpleEventHook {
+        name = "custom/select-profile-on-route-change",
+        interests = {
+          EventInterest {
+            Constraint { "event.type", "=", "device-params-changed" },
+            Constraint { "event.subject.param-id", "=", "EnumRoute" },
+            Constraint { "device.api", "=", "alsa" },
+          },
+        },
+        execute = function (event)
+          local source = event:get_source ()
+          source:call ("push-event", "select-profile", event:get_subject (), nil)
+        end
+      }:register ()
+    '';
   };
 
   services.printing.enable = true;
