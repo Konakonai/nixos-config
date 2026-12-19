@@ -82,8 +82,7 @@ All imports are explicit—no `lib/` abstraction layer and no directory auto-sca
 ├── patches/                     # Minimal upstream patches (noctalia-mihomo-control)
 ├── scripts/ + scripts/tests/    # Standalone hardware/ops scripts & regression tests (SYSROOT-injectable)
 ├── checks/                      # Flake checks (lint, configuration regressions, niri KDL validation)
-├── assets/ secrets/             # Static assets (wallpapers, templates, preview) & agenix secrets
-└── docs/                        # Build/cache notes & external machine runbooks (music server, router, backup VPS)
+└── assets/ secrets/             # Static assets (wallpapers, templates, preview) & agenix secrets
 ```
 
 ---
@@ -119,8 +118,6 @@ upgrade          # merge the CI-built auto-update PR, pull, then rebuild/bootbui
 update-pins      # parallel flake update + version-probed nix-update + flatpak update (leaves diff uncommitted)
 config-drift noctalia|zed   # inspect GUI overrides vs Nix default layer
 ```
-
-Build caching, the list of locally compiled variants, and build memory limits are documented in [docs/nix-builds.md](docs/nix-builds.md) (in Chinese).
 
 ### Exported Packages
 
@@ -171,7 +168,7 @@ Not tracked in Git: `~/.config/age/mihomo.txt` (age identity and root of trust f
 - `/run/mihomo/config.yaml` is assembled from `config-before-proxies.yaml` + decrypted `secrets/mihomo-proxies.yaml.age` + `config-after-proxies.yaml` + `config-extra-providers.yaml`; changing any of them restarts `mihomo`. `.#checks.x86_64-linux.configuration` runs both `scripts/tests/test_mihomo_*.py` and offline `mihomo -t`.
 - `urnetwork-tr-picker.timer` (every 30 min; manual CLI: `ur-tr-pick [--status|--force|--sync-phone]`) uses `secrets/urnetwork-api-key.age` to maintain a Turkey URnetwork hosted proxy passing IPPure (`fraudScore < 50`) and Google/YouTube `TR` geo checks, writes `/var/lib/urnetwork-tr/provider.yaml` (`0640 root:urnetwork-tr`, mounted into `mihomo` via `BindReadOnlyPaths` + `SAFE_PATHS`), hot-reloads the `urnetwork-tr` provider (`TR-URnetwork` group wired into `Google` and `Streaming`), and best-effort syncs the provider over ADB to phone Box (`com.boxproxy.box`) when reachable.
 - Subscription nodes come from the encrypted `glados` proxy-provider (refreshed every 12 h via the `Subscription` fallback chain: `Default Proxy` → self-hosted `JP-Azure` / `DIRECT` / `US-NexIP-Sticky`) and are cached in `/var/lib/private/mihomo/proxy_providers/`.
-- `Auto` falls back to `JP-Azure` (zero idle traffic; see [docs/backup-vps.md](docs/backup-vps.md)) if GLaDOS is completely unreachable.
+- `Auto` falls back to `JP-Azure` (zero idle traffic) if GLaDOS is completely unreachable.
 - Proxy groups select nodes by regex `filter` against upstream's `Region-Tag-Number` convention (`US-Fixed-01`, `Fast-B1-1`, `US-Balancer-01`, …). If upstream changes naming, update the filters or groups will become empty and fall back to `DIRECT`. Switching subscription plans only requires updating the encrypted URL.
 
 </details>
@@ -198,12 +195,7 @@ Not tracked in Git: `~/.config/age/mihomo.txt` (age identity and root of trust f
 
 ## External Infrastructure
 
-Manual state for machines outside NixOS management is documented in `docs/` (in Chinese):
-
-| Document / Repo | Scope |
+| Repo | Scope |
 |---|---|
-| [docs/music-server.md](docs/music-server.md) | Shanghai Navidrome server, `music-sync`, weekly `/discover/` page & Tailscale peer relay |
-| [docs/campus-router.md](docs/campus-router.md) | Dorm OpenWrt router (`AX3000T`) & Dr.COM auto-login script |
-| [docs/backup-vps.md](docs/backup-vps.md) | Tokyo emergency Xray REALITY fallback node (Azure `lab-jp`) |
 | [`Konakonai/lilya-tools`](https://github.com/Konakonai/lilya-tools) | Extracted standalone tools: `music-discover`, `beets-zhlyrics`, `claude-token-band` |
 | [`Konakonai/lanner`](https://github.com/Konakonai/lanner) | Lanner, the GTK monitor for AI coding agent usage, cost and speed |
