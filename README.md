@@ -115,6 +115,7 @@ nix flake check --no-build --no-update-lock-file
 nix build .#checks.x86_64-linux.{configuration,lint,niri-config} --no-link
 
 upgrade          # merge the CI-built auto-update PR, pull, then rebuild/bootbuild (--fresh: run CI first)
+local-builds     # list what the system would compile instead of download; fails on anything outside the reviewed allowlist
 update-pins      # parallel flake update + version-probed nix-update + flatpak update (leaves diff uncommitted)
 config-drift noctalia|zed   # inspect GUI overrides vs Nix default layer
 ```

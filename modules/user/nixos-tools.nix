@@ -72,7 +72,21 @@ let
       pkgs.lilya.nix-update
     ];
     text = ''
+      if [ -z "''${CI:-}" ]; then
+        echo "update-pins: a local lock differs from the one CI pushed to nononix, so building it compiles every custom variant; prefer 'upgrade --fresh'" >&2
+      fi
       exec ${pkgs.bash}/bin/bash ${../../scripts/update-pins.sh} ${lib.escapeShellArg hostProfile.user.nixosConfigPath} "$@"
+    '';
+  };
+
+  local-builds = pkgs.writeShellApplication {
+    name = "local-builds";
+    runtimeInputs = [
+      pkgs.nix
+      pkgs.python3
+    ];
+    text = ''
+      exec python3 ${../../scripts/local-builds.py} ${lib.escapeShellArg hostProfile.user.nixosConfigPath} "$@"
     '';
   };
 
@@ -145,6 +159,7 @@ in
     bootbuild
     prefetchHeavy
     update-pins
+    local-builds
     upgrade
     configDrift
   ];

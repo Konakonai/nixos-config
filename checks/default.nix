@@ -26,6 +26,14 @@ assert !(home.xdg.configFile ? "zed/settings.json");
 assert !(home.home.file ? ".config/zed/settings.json");
 assert !(home.xdg.configFile ? "noctalia/settings.toml");
 assert !(home.home.file ? ".local/state/noctalia/settings.toml");
+assert lib.assertMsg (config.nix.settings.max-jobs * config.nix.settings.cores <= 32)
+  "max-jobs * cores must stay <= 32: on 2026-12-16 a bootbuild ran 34 cc1plus at once and exhausted 32G RAM + 16G zram";
+assert lib.assertMsg (config.systemd.services.nix-daemon.serviceConfig ? MemoryMax)
+  "nix-daemon needs a cgroup MemoryMax so a runaway build OOMs inside its cgroup; systemd-oomd watches no cgroup here";
+assert lib.assertMsg (config.systemd.services.nix-daemon.serviceConfig.OOMScoreAdjust > 300)
+  "nix-daemon OOMScoreAdjust must exceed Electron children's 200-300, or a global OOM kills Claude before the build";
+assert lib.assertMsg (config.programs.xwayland.defaultFontPath == "")
+  "a non-empty xwayland defaultFontPath (fonts.fontDir) forces a local xwayland rebuild on every update; niri's xwayland-core-fonts adds X11 fonts at runtime instead";
 {
   configuration =
     pkgs.runCommand "configuration-regressions"
