@@ -1,4 +1,5 @@
 {
+  config,
   hostProfile,
   lib,
   lilyaTheme,
@@ -111,6 +112,12 @@ let
 in
 {
   programs.xwayland.defaultFontPath = "";
+  assertions = [
+    {
+      assertion = config.programs.xwayland.defaultFontPath == "";
+      message = "a non-empty xwayland defaultFontPath (fonts.fontDir) forces a local xwayland rebuild on every update; niri's xwayland-core-fonts adds X11 fonts at runtime instead";
+    }
+  ];
 
   fonts = {
     fontDir.enable = true;

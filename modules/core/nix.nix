@@ -54,6 +54,21 @@ in
     cores = 8;
   };
 
+  assertions = [
+    {
+      assertion = config.nix.settings.max-jobs * config.nix.settings.cores <= 32;
+      message = "max-jobs * cores must stay <= 32: on 2026-12-16 a bootbuild ran 34 cc1plus at once and exhausted 32G RAM + 16G zram";
+    }
+    {
+      assertion = config.systemd.services.nix-daemon.serviceConfig ? MemoryMax;
+      message = "nix-daemon needs a cgroup MemoryMax so a runaway build OOMs inside its cgroup; systemd-oomd watches no cgroup here";
+    }
+    {
+      assertion = config.systemd.services.nix-daemon.serviceConfig.OOMScoreAdjust > 300;
+      message = "nix-daemon OOMScoreAdjust must exceed Electron children's 200-300, or a global OOM kills Claude before the build";
+    }
+  ];
+
   systemd.services.nix-daemon.serviceConfig = {
     OOMScoreAdjust = 500;
     MemoryHigh = "20G";
