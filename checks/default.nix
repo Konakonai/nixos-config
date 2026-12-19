@@ -122,7 +122,6 @@ assert !(home.home.file ? ".local/state/noctalia/settings.toml");
             ../scripts
             ../modules
             ../secrets
-            ../docs
             ../AGENTS.md
             ../README.md
             ../statix.toml
