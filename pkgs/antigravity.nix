@@ -9,12 +9,12 @@
 
 let
   pname = "antigravity";
-  version = "2.41.1";
-  buildId = "6030960702128128";
+  version = "2.42.0";
+  buildId = "6194469217894400";
 
   src = fetchurl {
     url = "https://storage.googleapis.com/antigravity-public/antigravity-hub/${version}-${buildId}/linux-x64/Antigravity.tar.gz";
-    hash = "sha256-2bpA/8ZzPGzhnOUuPcuSw1RQWowg8dp1OLENZZHKKDk=";
+    hash = "sha256-PWdjZbr1YgWE3dgeFPJbYtaIb43XUwXsBtKCfL+Jh7I=";
   };
 
   runtimeLibs = with pkgs; [
@@ -113,7 +113,7 @@ stdenv.mkDerivation {
     rm -f "$out/opt/antigravity/libvulkan.so.1"
     ln -s "${lib.getLib pkgs.vulkan-loader}/lib/libvulkan.so.1" "$out/opt/antigravity/libvulkan.so.1"
 
-    ln -s "$out/opt/antigravity/antigravity" "$out/bin/antigravity"
+    ln -s "$out/opt/antigravity/antigravity-app" "$out/bin/antigravity"
 
     runHook postInstall
   '';
