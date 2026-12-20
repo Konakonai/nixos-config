@@ -7,6 +7,7 @@
     ./core/boot.nix
     ./core/graphics.nix
     ./core/networking.nix
+    ./core/uplink-failover.nix
     ./core/power.nix
     ./core/usb-c.nix
     ./core/backup.nix
@@ -15,6 +16,7 @@
     ./services/mihomo
     ./services/media.nix
     ./services/nectarlink.nix
+    ./services/ssh.nix
 
     ./desktop/display/login.nix
     ./desktop/display/edp-link.nix
