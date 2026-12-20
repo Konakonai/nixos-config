@@ -286,6 +286,13 @@ rules:
 - RULE-SET,awavenue-ads,Ad Block
 - GEOSITE,category-ads-all,Ad Block
 - DOMAIN,play.googleapis.com,Ad Block
+- IP-CIDR,20.222.1.138/32,DIRECT,no-resolve
+- DST-PORT,2577,DIRECT
+- DST-PORT,7167,DIRECT
+- DOMAIN-SUFFIX,glados.dnsbot.net,DIRECT
+- DOMAIN,framedump.net,DIRECT
+- DOMAIN,221731.default.cloudflare.systems,DIRECT
+- DOMAIN,sg.nexip.cc,DIRECT
 - DOMAIN-KEYWORD,stun,Default Proxy
 - DST-PORT,3478,Default Proxy
 - DST-PORT,19302,Default Proxy

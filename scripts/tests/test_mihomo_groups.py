@@ -135,6 +135,23 @@ class ProxyGroupTest(unittest.TestCase):
                 continue
             self.assertEqual(target, "Google", rule)
 
+    def test_upstream_proxy_endpoints_bypass_proxy_before_routing(self):
+        config = yaml.safe_load(AFTER.read_text())
+        rules = config["rules"]
+        stun = rules.index("DOMAIN-KEYWORD,stun,Default Proxy")
+        expected = [
+            "IP-CIDR,20.222.1.138/32,DIRECT,no-resolve",
+            "DST-PORT,2577,DIRECT",
+            "DST-PORT,7167,DIRECT",
+            "DOMAIN-SUFFIX,glados.dnsbot.net,DIRECT",
+            "DOMAIN,framedump.net,DIRECT",
+            "DOMAIN,221731.default.cloudflare.systems,DIRECT",
+            "DOMAIN,sg.nexip.cc,DIRECT",
+        ]
+        for rule in expected:
+            self.assertLess(rules.index(rule), stun, rule)
+        self.assertIs(config["sniffer"]["override-destination"], False)
+
 
 if __name__ == "__main__":
     unittest.main()
