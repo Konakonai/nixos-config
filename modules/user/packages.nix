@@ -75,6 +75,7 @@ in
     nemo-with-extensions
     obsidian
     pavucontrol
+    qgis
     resources
     splayer-next
     thunderbird
