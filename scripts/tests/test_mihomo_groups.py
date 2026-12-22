@@ -48,16 +48,16 @@ class ProxyGroupTest(unittest.TestCase):
     def test_curated_groups_and_removed_legacy_groups(self):
         self.assertEqual(
             self.by_name["Google"]["proxies"],
-            ["US Fixed IP", "JP-Azure", "JP-HY2", "TR-URnetwork"],
+            ["US Fixed IP", "JP-Auto", "JP-Azure", "JP-HY2", "TR-URnetwork"],
         )
         self.assertNotIn("use", self.by_name["Google"])
         self.assertEqual(
             self.by_name["Anna's Archive"]["proxies"],
-            ["JP-Azure", "JP-HY2", "TR-URnetwork"],
+            ["JP-Auto", "JP-Azure", "JP-HY2", "TR-URnetwork"],
         )
         self.assertEqual(
             self.by_name["Research + AI"]["proxies"],
-            ["JP-Azure", "JP-HY2", "TW Fixed IP"],
+            ["JP-Auto", "JP-Azure", "JP-HY2", "TW Fixed IP"],
         )
         self.assertNotIn("use", self.by_name["Research + AI"])
         self.assertIn("TR-URnetwork", self.by_name["Streaming"]["proxies"])
@@ -120,9 +120,15 @@ class ProxyGroupTest(unittest.TestCase):
     def test_auto_keeps_glados_first_and_falls_back_to_azure(self):
         auto = self.by_name["Auto"]
         self.assertEqual(auto["type"], "fallback")
-        self.assertEqual(auto["proxies"], ["Auto-GLaDOS", "JP-Azure"])
+        self.assertEqual(auto["proxies"], ["Auto-GLaDOS", "JP-HY2", "JP-Azure"])
         self.assertNotIn("use", auto)
         self.assertEqual(self.by_name["Auto-GLaDOS"]["type"], "url-test")
+
+    def test_jp_auto_prefers_hysteria2_and_falls_back_to_tcp(self):
+        jp_auto = self.by_name["JP-Auto"]
+        self.assertEqual(jp_auto["type"], "fallback")
+        self.assertEqual(jp_auto["proxies"], ["JP-HY2", "JP-Azure"])
+        self.assertLessEqual(jp_auto["interval"], 20)
 
     def test_google_account_domains_share_one_exit(self):
         downloads = {"storage.googleapis.com"}

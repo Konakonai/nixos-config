@@ -4,6 +4,7 @@ proxy-groups:
   proxies:
   - Auto
   - Express
+  - JP-Auto
   - JP-Azure
   - JP-HY2
   - US Fixed IP
@@ -17,12 +18,14 @@ proxy-groups:
   type: select
   proxies:
   - US Fixed IP
+  - JP-Auto
   - JP-Azure
   - JP-HY2
   - TR-URnetwork
 - name: Research + AI
   type: select
   proxies:
+  - JP-Auto
   - JP-Azure
   - JP-HY2
   - TW Fixed IP
@@ -33,11 +36,13 @@ proxy-groups:
   - Download
   - TR-URnetwork
   - US Fixed IP
+  - JP-Auto
   - JP-Azure
   - JP-HY2
 - name: Anna's Archive
   type: select
   proxies:
+  - JP-Auto
   - JP-Azure
   - JP-HY2
   - TR-URnetwork
@@ -46,6 +51,7 @@ proxy-groups:
   proxies:
   - Auto
   - Express
+  - JP-Auto
   - JP-Azure
   - JP-HY2
   - US Fixed IP
@@ -91,11 +97,22 @@ proxy-groups:
   interval: 300
   tolerance: 100
   lazy: false
+- name: JP-Auto
+  type: fallback
+  hidden: true
+  proxies:
+  - JP-HY2
+  - JP-Azure
+  url: https://www.gstatic.com/generate_204
+  interval: 20
+  timeout: 3000
+  lazy: true
 - name: Auto
   type: fallback
   hidden: true
   proxies:
   - Auto-GLaDOS
+  - JP-HY2
   - JP-Azure
   url: https://www.gstatic.com/generate_204
   interval: 180
