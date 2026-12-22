@@ -66,9 +66,7 @@ let
   };
 
   claude-desktop =
-    (inputs.claude-desktop.packages.${pkgs.stdenv.hostPlatform.system}.claude-desktop.override {
-      electron = pkgs.electron_44;
-    }).overrideAttrs
+    inputs.claude-desktop.packages.${pkgs.stdenv.hostPlatform.system}.claude-desktop.overrideAttrs
       (oldAttrs: {
         postFixup = (oldAttrs.postFixup or "") + ''
           wrapProgram $out/bin/claude-desktop \
