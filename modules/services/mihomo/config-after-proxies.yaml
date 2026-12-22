@@ -5,6 +5,7 @@ proxy-groups:
   - Auto
   - Express
   - JP-Azure
+  - JP-HY2
   - US Fixed IP
   - TW Fixed IP
   - US-NexIP-Sticky
@@ -17,11 +18,13 @@ proxy-groups:
   proxies:
   - US Fixed IP
   - JP-Azure
+  - JP-HY2
   - TR-URnetwork
 - name: Research + AI
   type: select
   proxies:
   - JP-Azure
+  - JP-HY2
   - TW Fixed IP
 - name: Streaming
   type: select
@@ -31,10 +34,12 @@ proxy-groups:
   - TR-URnetwork
   - US Fixed IP
   - JP-Azure
+  - JP-HY2
 - name: Anna's Archive
   type: select
   proxies:
   - JP-Azure
+  - JP-HY2
   - TR-URnetwork
 - name: Developer
   type: select
@@ -42,6 +47,7 @@ proxy-groups:
   - Auto
   - Express
   - JP-Azure
+  - JP-HY2
   - US Fixed IP
   - TW Fixed IP
 - name: Download

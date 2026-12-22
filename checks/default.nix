@@ -82,6 +82,8 @@ assert !(home.home.file ? ".local/state/noctalia/settings.toml");
         proxies:
           - name: JP-Azure
             type: direct
+          - name: JP-HY2
+            type: direct
           - name: US-NexIP-Sticky
             type: direct
         proxy-providers:

@@ -12,7 +12,7 @@ PROVIDER = "glados"
 FIXED_IP_PROVIDER = "glados-fixed-ip"
 URNETWORK_TR_PROVIDER = "urnetwork-tr"
 BUILTINS = {"DIRECT", "REJECT"}
-STATIC_NODES = {"JP-Azure", "US-NexIP-Sticky"}
+STATIC_NODES = {"JP-Azure", "JP-HY2", "US-NexIP-Sticky"}
 
 
 class ProxyGroupTest(unittest.TestCase):
@@ -48,16 +48,16 @@ class ProxyGroupTest(unittest.TestCase):
     def test_curated_groups_and_removed_legacy_groups(self):
         self.assertEqual(
             self.by_name["Google"]["proxies"],
-            ["US Fixed IP", "JP-Azure", "TR-URnetwork"],
+            ["US Fixed IP", "JP-Azure", "JP-HY2", "TR-URnetwork"],
         )
         self.assertNotIn("use", self.by_name["Google"])
         self.assertEqual(
             self.by_name["Anna's Archive"]["proxies"],
-            ["JP-Azure", "TR-URnetwork"],
+            ["JP-Azure", "JP-HY2", "TR-URnetwork"],
         )
         self.assertEqual(
             self.by_name["Research + AI"]["proxies"],
-            ["JP-Azure", "TW Fixed IP"],
+            ["JP-Azure", "JP-HY2", "TW Fixed IP"],
         )
         self.assertNotIn("use", self.by_name["Research + AI"])
         self.assertIn("TR-URnetwork", self.by_name["Streaming"]["proxies"])
