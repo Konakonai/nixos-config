@@ -129,6 +129,7 @@
               (byPrefix "gemini-api-")
               (byPrefix "google-colab-cli-")
               (byPrefix "lanner-")
+              (byPrefix "mcomix-")
               (byPrefix "nectarlink-")
               (byPrefix "opencli-")
               (byPrefix "pi-")
@@ -164,6 +165,7 @@
                 colloid-icon-theme = final.callPackage ./pkgs/colloid-icon-theme.nix {
                   colloid-icon-theme = prev.colloid-icon-theme;
                 };
+                mcomix = final.callPackage ./pkgs/mcomix.nix { mcomix = prev.mcomix; };
                 lilya = import ./pkgs {
                   pkgs = final;
                   inherit inputs;

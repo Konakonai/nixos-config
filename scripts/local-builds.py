@@ -20,6 +20,11 @@ EXPECTED_LOCAL_BUILDS = [
         "nononix",
         "own packages under pkgs/ or flake inputs, listed in flake.nix ciPrebuild",
     ),
+    (
+        r"(mcomix|mupdf|python3\.\d+-(clang|pymupdf))-\d",
+        "nononix",
+        "pkgs/mcomix.nix: mupdf 1.28.5 fails to generate its bindings with clang 22 and 23, so it gets clang 21",
+    ),
     (r"colloid-icon-theme-", "local", "pkgs/colloid-icon-theme.nix adds the fcitx-rime tray icon; file copy only"),
     (
         r"(genryumin|jetbrains-maple-mono|grub-theme-touhou-project|plymouth-theme-touhou-logo|spicetify-catppuccin)",
