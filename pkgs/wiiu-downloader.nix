@@ -2,10 +2,10 @@
 
 let
   pname = "wiiu-downloader";
-  version = "3.3";
+  version = "3.5";
   src = pkgs.fetchurl {
     url = "https://github.com/Xpl0itU/WiiUDownloader/releases/download/v${version}/WiiUDownloader-Linux-x86_64.AppImage";
-    hash = "sha256-4pniSGgaJfdSzb0DHhu/wRJ7FFpyytsSDpL+o1vwyPY=";
+    hash = "sha256-GzeUi/9mOZIXkhPBWTV4qBh57hchFHDMBvxYmsG9afE=";
   };
   icon = pkgs.fetchurl {
     url = "https://raw.githubusercontent.com/Xpl0itU/WiiUDownloader/v${version}/data/WiiUDownloader.svg";
