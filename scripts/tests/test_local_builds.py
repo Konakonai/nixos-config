@@ -55,7 +55,7 @@ class LocalBuildsTest(unittest.TestCase):
 
     def test_only_local_entries_go_stale(self):
         _, _, unused = local_builds.classify(["fcitx5-rime-5.1.16"])
-        self.assertNotIn(r"beets-", unused)
+        self.assertNotIn(r"stb-unstable-", unused)
         self.assertIn(r"colloid-icon-theme-", unused)
 
 

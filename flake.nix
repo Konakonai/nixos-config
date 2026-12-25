@@ -136,7 +136,6 @@
               (byPrefix "wlroots-bridge-")
               sysCfg.home-manager.users.${hostProfile.user.userName}.programs.noctalia.package
               sysCfg.i18n.inputMethod.package
-              sysCfg.home-manager.users.${hostProfile.user.userName}.programs.beets.package
             ];
           in
           nixosConfigurations.nixos.pkgs.writeText "ci-prebuild-manifest" (

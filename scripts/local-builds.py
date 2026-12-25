@@ -11,7 +11,6 @@ TOPLEVEL = ".#nixosConfigurations.nixos.config.system.build.toplevel"
 
 EXPECTED_LOCAL_BUILDS = [
     (r"fcitx5-rime-", "nononix", "rime-ice dictionary baked into fcitx5-rime (modules/desktop/fcitx5.nix)"),
-    (r"beets-", "nononix", "zhlyrics + opencc plugins (modules/user/music.nix)"),
     (r"claude-desktop-", "nononix", "sandbox and node-pty rpath fixes (modules/user/ai.nix)"),
     (r"noctalia-\d", "nononix", "inputs.nixpkgs.follows shares Qt with the system, so noctalia.cachix hashes never match"),
     (r"stb-unstable-", "nononix", "noctalia build input, rebuilt with the followed nixpkgs"),
