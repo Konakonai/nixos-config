@@ -108,7 +108,7 @@ if [ -n "$pr" ]; then
 fi
 
 running="$(sed 's/.*\.//' /run/current-system/nixos-version)"
-locked="$(jq -r .nodes.nixpkgs.locked.rev flake.lock)"
+locked="$(jq -r '.nodes[.nodes.root.inputs.nixpkgs].locked.rev' flake.lock)"
 
 if [[ $locked == "$running"* ]]; then
   if [ -z "$pr" ]; then
