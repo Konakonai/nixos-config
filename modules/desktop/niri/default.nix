@@ -218,7 +218,7 @@ in
           ];
           default-floating-position = {
             x = 0;
-            y = 8;
+            y = -40;
             relative-to = "top";
           };
         }

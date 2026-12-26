@@ -8,7 +8,19 @@
 }:
 
 let
-  nectarlink = inputs.nectarlink.packages.${pkgs.stdenv.hostPlatform.system}.default;
+  nectarlinkUpstream = inputs.nectarlink.packages.${pkgs.stdenv.hostPlatform.system}.default;
+
+  nectarlink = pkgs.symlinkJoin {
+    name = "${nectarlinkUpstream.name}-niri";
+    paths = [ nectarlinkUpstream ];
+    nativeBuildInputs = [ pkgs.makeWrapper ];
+    postBuild = ''
+      rm "$out/bin/nectarlink-desktop"
+      makeWrapper ${lib.getExe nectarlinkUpstream} "$out/bin/nectarlink-desktop" \
+        --run 'if [ -n "''${NIRI_SOCKET:-}" ] && [ -z "''${NECTARLINK_DISABLE_LAYER_SHELL+x}" ]; then export NECTARLINK_DISABLE_LAYER_SHELL=1; fi'
+    '';
+    inherit (nectarlinkUpstream) meta;
+  };
 
   autostart = pkgs.writeShellApplication {
     name = "nectarlink-autostart";
