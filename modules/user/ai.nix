@@ -94,8 +94,6 @@ let
   cuPackageDir = "${computer-use-linux}/share/computer-use-linux";
   cuSkillsDir = "${cuPackageDir}/skills/computer-use-linux";
 
-  frontendDesignSkill = "${inputs.demolab}/skills/gemini-frontend-design";
-
   opencliSkillsDir = "${opencli}/share/opencli/skills";
   opencliSkillNames = [
     "opencli-adapter-author"
@@ -146,12 +144,6 @@ in
 
     home.file = {
       ".claude/skills/token-band".source = "${inputs.lilya-tools}/claude-token-band";
-
-      ".claude/skills/gemini-frontend-design".source = frontendDesignSkill;
-      ".gemini/config/skills/gemini-frontend-design" = {
-        source = frontendDesignSkill;
-        recursive = true;
-      };
 
       ".gemini/config/skills/colab-operator" = {
         source = "${google-colab-cli}/share/google-colab-cli/skills/colab-operator";

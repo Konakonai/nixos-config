@@ -95,7 +95,7 @@ All imports are explicit—no `lib/` abstraction layer and no directory auto-sca
 - **Phone Integration (NectarLink)** — Single-file dual-layer setup with `v4l2loopback` virtual webcam, `/dev/uinput` remote input, pinned UDP `7718` QUIC endpoint opened only on Wi-Fi and `tailscale0`, and tray-ready systemd user autostart.
 - **Media & Music Pipelines** — Quark cloud drive mounted via `OpenList → rclone → ~/Mounts/OpenList` for local user-scoped Jellyfin (exposed only on Wi-Fi and `tailscale0`); `music-sync` mirrors `~/Music` to Shanghai Navidrome, and `music-discover` builds a weekly discovery page.
 - **External Windows Passthrough VM** — `libvirt`/QEMU whole-disk USB passthrough with udev permissions (`UDISKS_AUTO=0`) and a safe launcher that refuses to boot while the disk is mounted on the host.
-- **AI Toolchain & Background Computer Use** — Consolidated in [modules/user/ai.nix](modules/user/ai.nix): Antigravity, Claude Desktop (Electron 44 + `claude-cu-desk` headless Sway display), Codex Desktop (`nix-ld` + `ydotool`), `wlroots-bridge` + `sway-sandbox`, OpenCLI, `claude-token-band`, the [Lanner](https://github.com/Konakonai/lanner) usage monitor (token cost, speed and quota across agents), and the `gemini-frontend-design` skill (Claude Code + Antigravity).
+- **AI Toolchain & Background Computer Use** — Consolidated in [modules/user/ai.nix](modules/user/ai.nix): Antigravity, Claude Desktop (Electron 44 + `claude-cu-desk` headless Sway display), Codex Desktop (`nix-ld` + `ydotool`), `wlroots-bridge` + `sway-sandbox`, OpenCLI, `claude-token-band`, and the [Lanner](https://github.com/Konakonai/lanner) usage monitor (token cost, speed and quota across agents).
 - **Automated Regression Checks** — `statix`, `deadnix`, `nixfmt`, `shellcheck`, repo hygiene & ownership checks (`scripts/check-repo-hygiene.py`), offline `mihomo -t` + Python unit tests (`scripts/tests/`), plus `niri validate` on generated KDL.
 
 ---
@@ -177,7 +177,7 @@ Not tracked in Git: `~/.config/age/mihomo.txt` (age identity and root of trust f
 <details>
 <summary><b>Background Computer Use (<code>claude-cu-desk</code> &amp; <code>sway-sandbox</code>)</b></summary>
 
-- **Claude Desktop background display**: `claude-cu-desk` starts a headless Sway (`WLR_RENDERER=pixman`, never wakes the dGPU) under the user's `$XDG_RUNTIME_DIR` (normally `wayland-2`). Pick it under *Settings → Extra → Community Features*. When enabled while stopped, Computer Use refuses rather than falling back to the main desktop. Stop with `claude-cu-desk stop`; launch apps onto it with `claude-cu-run <cmd>` (use `foot` for terminals—`kitty` does not receive input there).
+- **Claude Desktop background display**: `claude-cu-desk` starts a headless Sway (`WLR_RENDERER=pixman`, never wakes the dGPU) under the user's `$XDG_RUNTIME_DIR` (normally `wayland-2`). Pick it under *Settings → Extra → Computer Use*. When enabled while stopped, Computer Use refuses rather than falling back to the main desktop. Stop with `claude-cu-desk stop`; launch apps onto it with `claude-cu-run <cmd>` (use `foot` for terminals—`kitty` does not receive input there).
 - **Isolated agent sandbox**: `sway-sandbox` (`scripts/sway-sandbox.sh`) spins up a fully isolated headless Sway paired with `wlroots-bridge` (`start`, `run`, `run-bg`, `opencli-browser`, `bridge`, `stop`) for stateless Wayland-native screenshots, input, and headless `brave-origin` without touching the host Niri focus.
 
 </details>

@@ -57,22 +57,6 @@
         "type": "github"
       }
     },
-    "demolab": {
-      "flake": false,
-      "locked": {
-        "lastModified": 1798124420,
-        "narHash": "sha256-INZlidrPyVFzZvbrL1tN+qxbe97aMphNosAzKY49YSc=",
-        "owner": "google-gemini",
-        "repo": "demolab",
-        "rev": "19edd061dae1c4d792928177b7b8a16f0de8e7b6",
-        "type": "github"
-      },
-      "original": {
-        "owner": "google-gemini",
-        "repo": "demolab",
-        "type": "github"
-      }
-    },
     "flake-utils": {
       "inputs": {
         "systems": "systems"
@@ -385,7 +369,6 @@
         "agenix": "agenix",
         "claude-desktop": "claude-desktop",
         "codex-desktop-linux": "codex-desktop-linux",
-        "demolab": "demolab",
         "flake-utils": "flake-utils_2",
         "home-manager": "home-manager",
         "lanner": "lanner",

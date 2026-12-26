@@ -71,11 +71,6 @@
       url = "github:Konakonai/lanner";
       inputs.nixpkgs.follows = "nixpkgs";
     };
-
-    demolab = {
-      url = "github:google-gemini/demolab";
-      flake = false;
-    };
   };
 
   outputs =
