@@ -40,6 +40,12 @@ in
     unrar
     _7zz
     pigz
+    file
+    bc
+    dig
+    openssl
+    sqlite
+    poppler-utils
     ffmpeg-full
     typst
     tinymist
