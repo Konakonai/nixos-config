@@ -289,6 +289,10 @@ in
           { app-id = "^steam_app_"; }
           { app-id = "^gamescope$"; }
           { app-id = "^Minecraft"; }
+          {
+            app-id = "^steam$";
+            title = "^(Steam Big Picture Mode|Steam 大屏幕模式)$";
+          }
         ];
         open-fullscreen = true;
         variable-refresh-rate = true;
