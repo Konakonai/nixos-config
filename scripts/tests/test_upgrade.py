@@ -28,7 +28,7 @@ class UpgradeScriptTest(unittest.TestCase):
         self.bin_dir.mkdir()
         self.state.mkdir()
 
-        self._git(self.root, "init", "--bare", str(self.origin))
+        self._git(self.root, "init", "--bare", "-b", "main", str(self.origin))
         self._git(self.root, "init", "-b", "main", str(self.repo))
         self._git(self.repo, "config", "user.email", "test@example.invalid")
         self._git(self.repo, "config", "user.name", "Test")
@@ -109,7 +109,7 @@ if args[:2] == ["pr", "merge"]:
     new_rev = os.environ.get("TEST_MERGE_REV")
     if new_rev:
         tmp_clone = state / "merge_clone"
-        subprocess.run(["git", "clone", os.environ["TEST_ORIGIN"], str(tmp_clone)], check=True, capture_output=True)
+        subprocess.run(["git", "clone", "-b", "main", os.environ["TEST_ORIGIN"], str(tmp_clone)], check=True, capture_output=True)
         subprocess.run(["git", "-C", str(tmp_clone), "config", "user.email", "ci@example.invalid"], check=True)
         subprocess.run(["git", "-C", str(tmp_clone), "config", "user.name", "CI"], check=True)
         doc = {{"nodes": {{"root": {{"inputs": {{"nixpkgs": "nixpkgs"}}}}, "nixpkgs": {{"locked": {{"rev": new_rev}}}}}}}}
