@@ -90,7 +90,17 @@ let
     set -eu
     control=/sys/bus/pci/devices/${pciAddress}/power/control
     [ -w "$control" ] || exit 0
-    if ${onExternalPower}; then
+    has_connected_display() {
+      for status_file in /sys/bus/pci/devices/${pciAddress}/drm/card*/card*-*/status; do
+        [ -r "$status_file" ] || continue
+        read -r status < "$status_file" || continue
+        if [ "$status" = connected ]; then
+          return 0
+        fi
+      done
+      return 1
+    }
+    if ${onExternalPower} && has_connected_display; then
       echo on > "$control"
     else
       echo auto > "$control"
@@ -145,6 +155,7 @@ in
     ACTION=="bind", SUBSYSTEM=="pci", KERNEL=="${pciAddress}", RUN+="${applyDgpuPolicy}"
     ACTION=="change", SUBSYSTEM=="power_supply", KERNEL=="ADP0", RUN+="${applyDgpuPolicy}"
     ACTION=="change", SUBSYSTEM=="power_supply", KERNEL=="ucsi-source-psy-*", RUN+="${applyDgpuPolicy}"
+    ACTION=="change", SUBSYSTEM=="drm", RUN+="${applyDgpuPolicy}"
   '';
 
   systemd.services.power-saver-cpu = {
@@ -171,7 +182,7 @@ in
   };
 
   systemd.services.dgpu-runtime-pm = {
-    description = "Keep the NVIDIA dGPU awake on mains";
+    description = "Keep the NVIDIA dGPU awake on mains when driving a display";
     wantedBy = [ "multi-user.target" ];
     serviceConfig = {
       Type = "oneshot";
