@@ -200,18 +200,6 @@ in
         ];
         terminal = false;
       };
-
-      jellyfin-stop = {
-        name = "Stop Jellyfin";
-        comment = "Stop Jellyfin server to free memory";
-        exec = "${jellyfinStop}/bin/jellyfin-stop";
-        icon = "media-playback-stop";
-        categories = [
-          "AudioVideo"
-          "System"
-        ];
-        terminal = false;
-      };
     };
 
     systemd.user.services.openlist-webdav = {
