@@ -1,8 +1,8 @@
 {
   lib,
   buildNpmPackage,
-  cacert,
   fetchNpmDeps,
+  fetchurl,
   fetchzip,
   installShellFiles,
   jq,
@@ -14,18 +14,16 @@ let
 
   src = fetchzip {
     url = "https://registry.npmjs.org/@jackwener/opencli/-/opencli-${version}.tgz";
-    hash = "sha256-M6EIMx3hFiAmnON4Vwpodlx+HMMJeeIAUC6JlrQDZ0g=";
-    postFetch = ''
-      curl --fail --silent --show-error --location --retry 3 \
-        --cacert ${cacert}/etc/ssl/certs/ca-bundle.crt \
-        --output "$out/package-lock.json" \
-        "https://raw.githubusercontent.com/jackwener/OpenCLI/v${version}/package-lock.json"
-    '';
+    hash = "sha256-S5Q4SPwSMOYr12ziYh7+hgKQuBxt7Nk8ILDEDe/+cvY=";
   };
 
-  npmDepsHash = "sha256-T7cCjpydUDZCerVu9Ir+FYtasO1R/f4/S+ceaki8tY4=";
+  packageLock = fetchurl {
+    url = "https://raw.githubusercontent.com/jackwener/OpenCLI/v${version}/package-lock.json";
+    hash = "sha256-DeRvWzJItXxgXB4vnmp/6FD0OndaU8qcBv9oJDekc48=";
+  };
 
   postPatch = ''
+    cp --no-preserve=mode ${packageLock} package-lock.json
     jq 'del(.packages[] | select(.dev == true)) | del(.packages[""].devDependencies)' \
       package-lock.json > package-lock.json.tmp
     mv package-lock.json.tmp package-lock.json
@@ -41,14 +39,13 @@ buildNpmPackage {
     pname
     version
     src
-    npmDepsHash
     postPatch
     ;
 
   npmDeps = fetchNpmDeps {
     inherit src postPatch;
     name = "${pname}-${version}-npm-deps";
-    hash = npmDepsHash;
+    hash = "sha256-T7cCjpydUDZCerVu9Ir+FYtasO1R/f4/S+ceaki8tY4=";
     nativeBuildInputs = [ jq ];
   };
 

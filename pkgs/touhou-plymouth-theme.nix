@@ -1,6 +1,5 @@
 {
   stdenvNoCC,
-  fetchurl,
   imagemagick,
   librsvg,
   lib,
@@ -10,10 +9,7 @@ stdenvNoCC.mkDerivation {
   pname = "plymouth-theme-touhou-logo";
   version = "2026-06-26";
 
-  src = fetchurl {
-    url = "https://upload.wikimedia.org/wikipedia/commons/f/f6/Touhou_Project.svg";
-    hash = "sha256-eSBXInPHh9YH58/wicug5HG3wyXAz0NHGnrcd9xLeQs=";
-  };
+  src = ../assets/touhou-project.svg;
 
   nativeBuildInputs = [
     imagemagick

@@ -1,6 +1,7 @@
 {
   config,
   hostProfile,
+  inputs,
   lib,
   ...
 }:
@@ -46,6 +47,7 @@ in
     connect-timeout = 10;
     stalled-download-timeout = 30;
     http-connections = 10;
+    download-buffer-size = 67108864;
     narinfo-cache-negative-ttl = 3600;
     fallback = true;
     fsync-metadata = false;
@@ -53,6 +55,9 @@ in
     max-jobs = 4;
     cores = 8;
   };
+
+  nix.registry.nixpkgs.flake = inputs.nixpkgs;
+  nix.nixPath = [ "nixpkgs=${inputs.nixpkgs}" ];
 
   assertions = [
     {
