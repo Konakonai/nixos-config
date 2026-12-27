@@ -9,15 +9,17 @@ import grp
 import hashlib
 import json
 import os
-from pathlib import Path
 import re
+import shlex
 import shutil
+import socket
 import subprocess
 import sys
 import tempfile
 import time
 import urllib.error
 import urllib.request
+from pathlib import Path
 
 import yaml
 
@@ -46,7 +48,7 @@ YOUTUBE_GL_RE = re.compile(r'"GL":"([A-Z]{2})"')
 
 
 def log(message: str) -> None:
-    ts = dt.datetime.now(dt.timezone.utc).strftime("%Y-%m-%dT%H:%M:%SZ")
+    ts = dt.datetime.now(dt.UTC).strftime("%Y-%m-%dT%H:%M:%SZ")
     print(f"[{ts}] {message}", flush=True)
 
 
@@ -91,6 +93,13 @@ def remove_client(token: str, client_id: str) -> None:
     err = resp.get("error")
     if err and err.get("message"):
         raise RuntimeError(f"remove-client({client_id}) failed: {err['message']}")
+
+
+def safe_remove_client(token: str, client_id: str) -> None:
+    try:
+        remove_client(token, client_id)
+    except (urllib.error.URLError, TimeoutError, OSError, ValueError, RuntimeError) as exc:
+        log(f"Warning: failed to remove proxy {client_id} ({exc})")
 
 
 def find_turkey_location_id() -> str:
@@ -184,6 +193,7 @@ def curl_via_proxy(
         input=("\n".join(config_lines) + "\n").encode("utf-8"),
         capture_output=True,
         timeout=timeout + 10,
+        check=False,
     )
     return res.returncode, res.stdout, res.stderr.decode("utf-8", "replace").strip()
 
@@ -277,7 +287,7 @@ def build_provider_yaml(
     auth_token: str,
     dialer_proxy: str,
 ) -> str:
-    basic_auth = base64.b64encode(f"{auth_token}:".encode("utf-8")).decode("ascii")
+    basic_auth = base64.b64encode(f"{auth_token}:".encode()).decode("ascii")
     entry = {
         "name": proxy_node_name(exit_ip),
         "type": "http",
@@ -363,13 +373,50 @@ def parse_adb_devices(output: str) -> list[str]:
 
 def adb_env(adb_vendor_keys: str) -> dict[str, str]:
     env = dict(os.environ)
+    env["ADB_MDNS"] = "0"
     if adb_vendor_keys:
         env["ADB_VENDOR_KEYS"] = adb_vendor_keys
     return env
 
 
+def tcp_reachable(addr: str, timeout: float = 1.5) -> bool:
+    host, sep, port_str = addr.rpartition(":")
+    if not sep or not host:
+        return False
+    try:
+        port = int(port_str)
+    except ValueError:
+        return False
+    try:
+        with socket.create_connection((host, port), timeout=timeout):
+            return True
+    except OSError:
+        return False
+
+
+def has_usb_adb_device(sys_usb_root: Path = Path("/sys/bus/usb/devices")) -> bool:
+    if not sys_usb_root.is_dir():
+        return False
+    for cls_path in sys_usb_root.glob("*/bInterfaceClass"):
+        iface_dir = cls_path.parent
+        try:
+            if (
+                cls_path.read_text(encoding="ascii").strip() == "ff"
+                and (iface_dir / "bInterfaceSubClass").read_text(encoding="ascii").strip() == "42"
+                and (iface_dir / "bInterfaceProtocol").read_text(encoding="ascii").strip() == "01"
+            ):
+                return True
+        except OSError:
+            continue
+    return False
+
+
 def resolve_phone_serial(phone_adb_tcp: str, env: dict[str, str]) -> str | None:
     if not shutil.which("adb"):
+        return None
+    usb_present = has_usb_adb_device()
+    tcp_ok = bool(phone_adb_tcp) and tcp_reachable(phone_adb_tcp)
+    if not usb_present and not tcp_ok:
         return None
     res = subprocess.run(
         ["adb", "devices"],
@@ -377,11 +424,12 @@ def resolve_phone_serial(phone_adb_tcp: str, env: dict[str, str]) -> str | None:
         text=True,
         timeout=5,
         env=env,
+        check=False,
     )
     serials = parse_adb_devices(res.stdout)
     if serials:
         return serials[0]
-    if not phone_adb_tcp:
+    if not tcp_ok:
         return None
     try:
         subprocess.run(
@@ -390,6 +438,7 @@ def resolve_phone_serial(phone_adb_tcp: str, env: dict[str, str]) -> str | None:
             text=True,
             timeout=4,
             env=env,
+            check=False,
         )
         res2 = subprocess.run(
             ["adb", "devices"],
@@ -397,6 +446,7 @@ def resolve_phone_serial(phone_adb_tcp: str, env: dict[str, str]) -> str | None:
             text=True,
             timeout=5,
             env=env,
+            check=False,
         )
     except subprocess.TimeoutExpired:
         return None
@@ -418,14 +468,19 @@ def sync_phone_provider(
 
         remote_file = args.phone_provider_file
         remote_dir = os.path.dirname(remote_file)
+        remote_tmp = f"{remote_file}.tmp"
+        q_remote_dir = shlex.quote(remote_dir)
+        q_remote_file = shlex.quote(remote_file)
+        q_remote_tmp = shlex.quote(remote_tmp)
         local_bytes = provider_path.read_bytes()
         local_sha = hashlib.sha256(local_bytes).hexdigest()
 
         check_dir = subprocess.run(
-            ["adb", "-s", serial, "shell", "-n", f'su -c "test -d {remote_dir}"'],
+            ["adb", "-s", serial, "shell", "-n", f"su -c {shlex.quote(f'test -d {q_remote_dir}')}"],
             capture_output=True,
             timeout=8,
             env=env,
+            check=False,
         )
         if check_dir.returncode != 0:
             log(f"Phone Box provider dir missing on {serial}; skipping phone sync")
@@ -438,28 +493,28 @@ def sync_phone_provider(
                 serial,
                 "shell",
                 "-n",
-                f'su -c "sha256sum {remote_file} 2>/dev/null || true"',
+                f"su -c {shlex.quote(f'sha256sum {q_remote_file} 2>/dev/null || true')}",
             ],
             capture_output=True,
             text=True,
             timeout=8,
             env=env,
+            check=False,
         )
         remote_sha = (remote_sha_res.stdout.strip().split() or [""])[0]
         if remote_sha == local_sha and not force_reload:
             log(f"Phone Box ({serial}) provider already up to date")
             return True
 
-        remote_tmp = f"{remote_file}.tmp"
         push_cmd = (
-            f"cat > {remote_tmp} && "
-            f'owner=$(stat -c %u:%g {remote_dir}) && '
-            f'chown "$owner" {remote_tmp} && '
-            f"chmod 600 {remote_tmp} && "
-            f"mv {remote_tmp} {remote_file}"
+            f"cat > {q_remote_tmp} && "
+            f"owner=$(stat -c %u:%g {q_remote_dir}) && "
+            f'chown "$owner" {q_remote_tmp} && '
+            f"chmod 600 {q_remote_tmp} && "
+            f"mv {q_remote_tmp} {q_remote_file}"
         )
         subprocess.run(
-            ["adb", "-s", serial, "shell", f"su -c '{push_cmd}'"],
+            ["adb", "-s", serial, "shell", f"su -c {shlex.quote(push_cmd)}"],
             input=local_bytes,
             capture_output=True,
             timeout=15,
@@ -496,13 +551,14 @@ def sync_phone_provider(
                 capture_output=True,
                 timeout=5,
                 env=env,
+                check=False,
             )
         log(
             f"Synced provider to phone Box ({serial}) and reloaded "
             f"'{args.provider_name}' (ok={ok})"
         )
         return ok
-    except Exception as exc:
+    except (OSError, subprocess.SubprocessError, urllib.error.URLError, TimeoutError, ValueError) as exc:
         log(f"Warning: phone Box sync skipped ({exc})")
         return False
 
@@ -555,7 +611,7 @@ def publish_selection(
         "as_org": check_info.get("as_org"),
         "youtube_gl": check_info.get("youtube_gl"),
         "google_tr": check_info.get("google_tr"),
-        "checked_at": dt.datetime.now(dt.timezone.utc).isoformat(),
+        "checked_at": dt.datetime.now(dt.UTC).isoformat(),
     }
     atomic_write(
         Path(args.state_file),
@@ -570,7 +626,7 @@ def load_state(state_file: Path) -> dict:
         return {}
     try:
         return json.loads(state_file.read_text(encoding="utf-8"))
-    except Exception:
+    except (OSError, json.JSONDecodeError, ValueError):
         return {}
 
 
@@ -631,7 +687,7 @@ def run_picker(args: argparse.Namespace) -> int:
                     other_id = other.get("client_id")
                     if other_id and other_id != cid:
                         log(f"Removing surplus hosted proxy {other_id}")
-                        remove_client(token, other_id)
+                        safe_remove_client(token, other_id)
                 publish_selection(
                     client_id=cid,
                     proxy_host=host,
@@ -647,18 +703,20 @@ def run_picker(args: argparse.Namespace) -> int:
         log("Dry-run: no existing proxy passed; would rotate to a new TR provider")
         return 1
 
-    for client in existing:
-        cid = client.get("client_id")
-        if cid:
-            log(f"Removing old hosted proxy {cid}")
-            remove_client(token, cid)
-
     tr_location_id = find_turkey_location_id()
     candidates = find_turkey_providers(tr_location_id, count=50)
     log(f"Fetched {len(candidates)} candidate TR provider(s)")
     if not candidates:
         log("No active TR providers returned by URnetwork")
         return 1
+
+    remaining_old_ids = [cid for client in existing if (cid := client.get("client_id"))]
+
+    def prune_old_proxies() -> None:
+        while remaining_old_ids:
+            old_id = remaining_old_ids.pop(0)
+            log(f"Removing old hosted proxy {old_id}")
+            safe_remove_client(token, old_id)
 
     last_create_ts = 0.0
     for idx, cand in enumerate(candidates, start=1):
@@ -677,12 +735,19 @@ def run_picker(args: argparse.Namespace) -> int:
         last_create_ts = time.monotonic()
         resp = create_turkey_proxy(token, cand_id, tr_location_id)
         err = resp.get("error")
-        if err and err.get("client_limit_exceeded") and "minute" in (err.get("message") or "").lower():
-            log("Hit per-minute create rate limit; sleeping 65s before retry")
-            time.sleep(65)
-            last_create_ts = time.monotonic()
-            resp = create_turkey_proxy(token, cand_id, tr_location_id)
-            err = resp.get("error")
+        if err and err.get("client_limit_exceeded"):
+            if "minute" in (err.get("message") or "").lower():
+                log("Hit per-minute create rate limit; sleeping 65s before retry")
+                time.sleep(65)
+                last_create_ts = time.monotonic()
+                resp = create_turkey_proxy(token, cand_id, tr_location_id)
+                err = resp.get("error")
+            elif remaining_old_ids:
+                log("Hit hosted client slot limit; removing old proxies before retry")
+                prune_old_proxies()
+                last_create_ts = time.monotonic()
+                resp = create_turkey_proxy(token, cand_id, tr_location_id)
+                err = resp.get("error")
 
         if err and err.get("message"):
             log(f"Create failed for {cand_id}: {err['message']}")
@@ -693,7 +758,7 @@ def run_picker(args: argparse.Namespace) -> int:
         if not new_cid or not endpoint:
             log(f"Create returned incomplete proxy data for {cand_id}")
             if new_cid:
-                remove_client(token, new_cid)
+                safe_remove_client(token, new_cid)
             continue
 
         host, port, auth_token = endpoint
@@ -709,6 +774,7 @@ def run_picker(args: argparse.Namespace) -> int:
                 f"ip={info['exit_ip']} score={info['fraud_score']} "
                 f"yt_gl={info['youtube_gl']} google_tr={info['google_tr']}"
             )
+            prune_old_proxies()
             publish_selection(
                 client_id=new_cid,
                 proxy_host=host,
@@ -720,7 +786,7 @@ def run_picker(args: argparse.Namespace) -> int:
             return 0
 
         log(f"Candidate {cand_id} (proxy {new_cid}) rejected: {info.get('reason')}")
-        remove_client(token, new_cid)
+        safe_remove_client(token, new_cid)
 
     log("Exhausted all TR candidates without finding a compliant proxy")
     return 1

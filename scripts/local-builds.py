@@ -15,8 +15,10 @@ EXPECTED_LOCAL_BUILDS = [
     (r"noctalia-\d", "nononix", "inputs.nixpkgs.follows shares Qt with the system, so noctalia.cachix hashes never match"),
     (r"stb-unstable-", "nononix", "noctalia build input, rebuilt with the followed nixpkgs"),
     (
-        r"(antigravity|codex-desktop|computer-use-linux|gemini-api|nectarlink|noctalia-mihomo-control|opencli|"
-        r"pi|wiiu-downloader|wlroots-bridge|watchbound)(-[a-z0-9-]+?)?-\d",
+        (
+            r"(antigravity|codex-desktop|computer-use-linux|gemini-api|nectarlink|noctalia-mihomo-control|opencli|"
+            r"pi|wiiu-downloader|wlroots-bridge|watchbound)(-[a-z0-9-]+?)?-\d"
+        ),
         "nononix",
         "own packages under pkgs/ or flake inputs, listed in flake.nix ciPrebuild",
     ),
@@ -92,6 +94,7 @@ def real_builds(store: str, drvs: list[str]) -> list[str]:
             check=True,
             capture_output=True,
             text=True,
+            timeout=120,
         ).stdout
         data = json.loads(out)
         data = data.get("derivations", data)
@@ -104,8 +107,10 @@ def dry_run(repo: Path, store_root: Path) -> tuple[str, list[str]]:
     proc = subprocess.run(
         ["nix", "build", TOPLEVEL, "--dry-run", "--store", store],
         cwd=repo,
+        check=False,
         capture_output=True,
         text=True,
+        timeout=600,
     )
     if proc.returncode != 0:
         sys.stderr.write(proc.stderr)
@@ -135,9 +140,11 @@ def main(argv: list[str]) -> int:
     parser.add_argument("repo", nargs="?", default=".")
     args = parser.parse_args(argv)
     with tempfile.TemporaryDirectory(prefix="local-builds-") as tmp:
-        store, drvs = dry_run(Path(args.repo), Path(tmp))
-        names = real_builds(store, drvs)
-        subprocess.run(["chmod", "-R", "u+w", tmp], check=False)
+        try:
+            store, drvs = dry_run(Path(args.repo), Path(tmp))
+            names = real_builds(store, drvs)
+        finally:
+            subprocess.run(["chmod", "-R", "u+w", tmp], check=False)
     return report(*classify(names))
 
 

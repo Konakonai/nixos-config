@@ -1,9 +1,10 @@
 #!/usr/bin/env python3
-from pathlib import Path
 import io
+import os
 import re
 import sys
 import tokenize
+from pathlib import Path
 
 ALLOWED_COMMENT_PREFIXES = (
     "#!",
@@ -199,12 +200,13 @@ def check_yaml_comments(path: Path, text: str) -> list[str]:
 
 def iter_repo_files(root: Path) -> list[Path]:
     files = []
-    for path in sorted(root.rglob("*")):
-        rel = path.relative_to(root)
-        if any(part in SKIP_DIRS for part in rel.parts):
-            continue
-        if path.is_file():
-            files.append(path)
+    for dirpath, dirnames, filenames in os.walk(root):
+        dirnames[:] = sorted(d for d in dirnames if d not in SKIP_DIRS)
+        base = Path(dirpath)
+        for name in sorted(filenames):
+            path = base / name
+            if path.is_file():
+                files.append(path)
     return files
 
 

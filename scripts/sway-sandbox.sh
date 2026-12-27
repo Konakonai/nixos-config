@@ -46,6 +46,11 @@ cmd_start() {
   while [ $# -gt 0 ]; do
     case "$1" in
       --resolution)
+        if [ $# -lt 2 ]; then
+          echo "--resolution requires a value" >&2
+          usage >&2
+          exit 2
+        fi
         resolution="$2"
         shift 2
         ;;
@@ -173,6 +178,11 @@ cmd_run_bg() {
   while [ $# -gt 0 ]; do
     case "$1" in
       --log)
+        if [ $# -lt 2 ]; then
+          echo "--log requires a value" >&2
+          usage >&2
+          exit 2
+        fi
         log_file="$2"
         shift 2
         ;;
@@ -203,7 +213,7 @@ cmd_run_bg() {
 }
 
 opencli_connected() {
-  opencli doctor 2>/dev/null | grep -q '"extensionConnected":true'
+  timeout "${OPENCLI_DOCTOR_TIMEOUT:-5}" opencli doctor 2>/dev/null | grep -q '"extensionConnected":true'
 }
 
 cmd_opencli_browser() {
@@ -212,6 +222,11 @@ cmd_opencli_browser() {
   while [ $# -gt 0 ]; do
     case "$1" in
       --timeout)
+        if [ $# -lt 2 ]; then
+          echo "--timeout requires a value" >&2
+          usage >&2
+          exit 2
+        fi
         timeout_sec="$2"
         shift 2
         ;;

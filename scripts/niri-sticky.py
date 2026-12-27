@@ -1,9 +1,7 @@
 from __future__ import annotations
 
-from dataclasses import dataclass
 import json
 import os
-from pathlib import Path
 import re
 import selectors
 import shutil
@@ -13,6 +11,8 @@ import subprocess
 import sys
 import threading
 import time
+from dataclasses import dataclass
+from pathlib import Path
 
 
 @dataclass(frozen=True)
@@ -25,9 +25,7 @@ class AutoRule:
         title = window.get("title") or ""
         if self.app_id is not None and not self.app_id.search(app_id):
             return False
-        if self.title is not None and not self.title.search(title):
-            return False
-        return True
+        return self.title is None or bool(self.title.search(title))
 
 
 DEFAULT_AUTO_RULES: tuple[AutoRule, ...] = (
@@ -38,7 +36,11 @@ DEFAULT_AUTO_RULES: tuple[AutoRule, ...] = (
     ),
     AutoRule(
         app_id=re.compile(r"^nectarlink$"),
-        title=re.compile(r"^(Nectar Island|Nectar 岛|NectarLink (Shelf|收纳架)$)"),
+        title=re.compile(r"^(?:Nectar Island|Nectar 岛)"),
+    ),
+    AutoRule(
+        app_id=re.compile(r"^nectarlink$"),
+        title=re.compile(r"^NectarLink (?:Shelf|收纳架)$"),
     ),
 )
 
@@ -223,7 +225,9 @@ def move_window_to_workspace(niri_socket: str, window_id: int, workspace_id: int
 
 
 def move_window_to_floating(niri_socket: str, window_id: int) -> None:
-    niri_request(niri_socket, {"Action": {"MoveWindowToFloating": {"id": window_id}}})
+    reply = niri_request(niri_socket, {"Action": {"MoveWindowToFloating": {"id": window_id}}})
+    if "Err" in reply:
+        raise OSError(f"niri rejected MoveWindowToFloating: {reply['Err']}")
 
 
 def focused_window(niri_socket: str) -> dict | None:
@@ -249,7 +253,7 @@ def show_osd(status: str, title: str) -> None:
             timeout=1.5,
             check=False,
         )
-    except OSError:
+    except (OSError, subprocess.TimeoutExpired):
         pass
 
 
@@ -278,12 +282,30 @@ def handle_control_command(
     if not win:
         return {"status": "none"}
 
+    wid = win["id"]
+    prev_win = dict(state.windows[wid]) if wid in state.windows else None
+    was_pinned = wid in state.pinned_ids
+    was_unpinned_auto = wid in state.unpinned_auto_ids
+
     status, needs_float = state.set_pinned(win, cmd)
     if needs_float:
-        move_window_to_floating(niri_socket, win["id"])
+        try:
+            move_window_to_floating(niri_socket, wid)
+        except (OSError, ValueError):
+            if prev_win is None:
+                state.windows.pop(wid, None)
+            else:
+                state.windows[wid] = prev_win
+            state.pinned_ids.discard(wid)
+            if was_pinned:
+                state.pinned_ids.add(wid)
+            state.unpinned_auto_ids.discard(wid)
+            if was_unpinned_auto:
+                state.unpinned_auto_ids.add(wid)
+            raise
 
-    title = win.get("title") or win.get("app_id") or f"Window {win['id']}"
-    return {"status": status, "id": win["id"], "title": title}
+    title = win.get("title") or win.get("app_id") or f"Window {wid}"
+    return {"status": status, "id": wid, "title": title}
 
 
 DEFAULT_RECONNECT_DELAYS: tuple[float, ...] = (0.2, 0.5, 1.0, 2.0)
@@ -315,6 +337,20 @@ def _open_event_stream(
         raise
 
 
+def _control_socket_active(ctl_path: Path, timeout: float = 0.5) -> bool:
+    if not ctl_path.exists():
+        return False
+    try:
+        with socket.socket(socket.AF_UNIX, socket.SOCK_STREAM) as probe:
+            probe.settimeout(timeout)
+            probe.connect(str(ctl_path))
+            probe.sendall(b'{"cmd":"list"}\n')
+            line = probe.makefile("r", encoding="utf-8").readline()
+            return bool(line)
+    except OSError:
+        return False
+
+
 def run_daemon(
     niri_socket: str,
     ctl_path: Path,
@@ -332,18 +368,43 @@ def run_daemon(
     def should_stop() -> bool:
         return stop or (stop_event is not None and stop_event.is_set())
 
+    wakeup_r: int | None = None
+    wakeup_w: int | None = None
+    prev_wakeup_fd: int | None = None
     try:
         signal.signal(signal.SIGTERM, _stop)
         signal.signal(signal.SIGINT, _stop)
+        if stop_event is None:
+            wakeup_r, wakeup_w = os.pipe()
+            os.set_blocking(wakeup_r, False)
+            os.set_blocking(wakeup_w, False)
+            prev_wakeup_fd = signal.set_wakeup_fd(wakeup_w, warn_on_full_buffer=False)
     except ValueError:
-        pass
+        if wakeup_r is not None:
+            os.close(wakeup_r)
+            wakeup_r = None
+        if wakeup_w is not None:
+            os.close(wakeup_w)
+            wakeup_w = None
 
-    select_timeout = 0.05 if stop_event is not None else 1.0
+    select_timeout: float | None = 0.05 if stop_event is not None else None
     server: socket.socket | None = None
     event_sock: socket.socket | None = None
     sel: selectors.BaseSelector | None = None
     ctl_bound = False
     buf = b""
+
+    def drain_wakeup() -> None:
+        if wakeup_r is None:
+            return
+        while True:
+            try:
+                if not os.read(wakeup_r, 64):
+                    break
+            except BlockingIOError:
+                break
+            except OSError:
+                break
 
     def process_lines() -> None:
         nonlocal buf
@@ -404,13 +465,16 @@ def run_daemon(
                 remaining = deadline - time.monotonic()
                 if remaining <= 0:
                     break
+                wait_for = remaining if select_timeout is None else min(remaining, select_timeout)
                 try:
-                    ready = sel.select(timeout=min(remaining, select_timeout))
+                    ready = sel.select(timeout=wait_for)
                 except InterruptedError:
                     continue
                 for key, _ in ready:
                     if key.data == "control":
                         handle_control()
+                    elif key.data == "wakeup":
+                        drain_wakeup()
             if should_stop():
                 return False
             try:
@@ -428,6 +492,12 @@ def run_daemon(
     try:
         ctl_path.parent.mkdir(parents=True, exist_ok=True)
         if ctl_path.exists():
+            if _control_socket_active(ctl_path):
+                print(
+                    f"niri-sticky: another daemon is already active on {ctl_path}",
+                    file=sys.stderr,
+                )
+                return 1
             ctl_path.unlink()
 
         server = socket.socket(socket.AF_UNIX, socket.SOCK_STREAM)
@@ -446,6 +516,8 @@ def run_daemon(
         sel = selectors.DefaultSelector()
         sel.register(event_sock, selectors.EVENT_READ, "events")
         sel.register(server, selectors.EVENT_READ, "control")
+        if wakeup_r is not None:
+            sel.register(wakeup_r, selectors.EVENT_READ, "wakeup")
 
         process_lines()
         while not should_stop():
@@ -477,9 +549,20 @@ def run_daemon(
                     process_lines()
                 elif key.data == "control":
                     handle_control()
+                elif key.data == "wakeup":
+                    drain_wakeup()
     finally:
         if sel is not None:
             sel.close()
+        if prev_wakeup_fd is not None:
+            try:
+                signal.set_wakeup_fd(prev_wakeup_fd)
+            except ValueError:
+                pass
+        if wakeup_r is not None:
+            os.close(wakeup_r)
+        if wakeup_w is not None:
+            os.close(wakeup_w)
         if event_sock is not None:
             event_sock.close()
         if server is not None:

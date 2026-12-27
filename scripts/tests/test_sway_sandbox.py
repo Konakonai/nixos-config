@@ -1,11 +1,11 @@
 import os
-from pathlib import Path
 import shutil
 import stat
 import subprocess
 import sys
 import tempfile
 import unittest
+from pathlib import Path
 
 SCRIPT_PATH = Path(__file__).resolve().parents[1] / "sway-sandbox.sh"
 
@@ -65,6 +65,7 @@ while running:
             capture_output=True,
             text=True,
             timeout=15,
+            check=False,
         )
 
     def tearDown(self):
@@ -135,3 +136,9 @@ fi
         proc = self.run_cmd("opencli-browser", "--timeout", "10")
         self.assertEqual(proc.returncode, 0, proc.stderr)
         self.assertIn("source=sandbox", proc.stdout)
+
+    def test_missing_option_values_exit_with_usage_error(self):
+        for args in (("start", "--resolution"), ("run-bg", "--log"), ("opencli-browser", "--timeout")):
+            proc = self.run_cmd(*args)
+            self.assertEqual(proc.returncode, 2, args)
+            self.assertIn("requires a value", proc.stderr)

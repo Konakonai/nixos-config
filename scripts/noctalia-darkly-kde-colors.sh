@@ -1,4 +1,4 @@
-set -eu
+set -euo pipefail
 
 config_home="${XDG_CONFIG_HOME:-$HOME/.config}"
 data_home="${XDG_DATA_HOME:-$HOME/.local/share}"
@@ -22,7 +22,7 @@ hex_to_rgb() {
   if [ "${#hex}" -eq 8 ]; then
     hex="${hex:2}"
   fi
-  if [ "${#hex}" -ne 6 ]; then
+  if [[ ! "$hex" =~ ^[0-9A-Fa-f]{6}$ ]]; then
     printf '%s' "$fallback"
     return
   fi
@@ -37,6 +37,7 @@ selection_fg="$(hex_to_rgb "$(role_color 14)" '30,30,46')"
 patch_colors() {
   local file="$1"
   [ -f "$file" ] || return 0
+  command -v kwriteconfig6 >/dev/null 2>&1 || return 0
 
   kwriteconfig6 --file "$file" --group "Colors:View" --key "DecorationFocus" "$selection_bg"
   kwriteconfig6 --file "$file" --group "Colors:View" --key "DecorationHover" "$selection_bg"

@@ -1,9 +1,9 @@
 import os
-from pathlib import Path
 import subprocess
 import sys
 import tempfile
 import unittest
+from pathlib import Path
 
 SCRIPT_PATH = Path(__file__).resolve().parents[1] / "switch-guard.py"
 
@@ -25,6 +25,7 @@ class SwitchGuardTest(unittest.TestCase):
                 env=env,
                 capture_output=True,
                 text=True,
+                check=False,
             )
 
     def test_allows_switch_when_core_packages_unchanged(self):

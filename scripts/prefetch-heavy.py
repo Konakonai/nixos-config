@@ -3,15 +3,15 @@
 from __future__ import annotations
 
 import argparse
-from dataclasses import dataclass
 import hashlib
 import json
 import os
-from pathlib import Path
 import shutil
 import subprocess
 import sys
 import tempfile
+from dataclasses import dataclass
+from pathlib import Path
 from urllib.parse import urlparse
 
 HEAVY_DRV_SUFFIXES = (
@@ -54,9 +54,7 @@ def is_heavy_url(url: str) -> bool:
     host = (parsed.hostname or "").lower()
     if host in HEAVY_EXACT_HOSTS:
         return True
-    if host == "github.com" and "/releases/download/" in parsed.path:
-        return True
-    return False
+    return host == "github.com" and "/releases/download/" in parsed.path
 
 
 def is_candidate_drv(path: str) -> bool:
@@ -99,8 +97,8 @@ def extract_heavy_artifacts(
     return artifacts
 
 
-def run_capture(cmd: list[str]) -> str:
-    proc = subprocess.run(cmd, check=True, text=True, capture_output=True)
+def run_capture(cmd: list[str], timeout: int = 300) -> str:
+    proc = subprocess.run(cmd, check=True, text=True, capture_output=True, timeout=timeout)
     return proc.stdout.strip()
 
 
@@ -171,7 +169,7 @@ def prefetch_artifact(artifact: HeavyArtifact, connections: int) -> bool:
                 artifact.name,
                 url,
             ]
-            res = subprocess.run(cmd)
+            res = subprocess.run(cmd, check=False, timeout=600)
             if res.returncode == 0 and dest.is_file():
                 downloaded = True
                 break
@@ -208,7 +206,7 @@ def prefetch_artifact(artifact: HeavyArtifact, connections: int) -> bool:
             flush=True,
         )
         return False
-    except Exception as exc:
+    except (OSError, subprocess.SubprocessError, ValueError) as exc:
         print(f"[prefetch-heavy] skipped {artifact.name}: {exc}", file=sys.stderr, flush=True)
         return False
     finally:
@@ -308,7 +306,7 @@ def main(argv: list[str] | None = None) -> int:
     print("[prefetch-heavy] checking heavy downloads...", file=sys.stderr, flush=True)
     try:
         artifacts = find_missing_heavy_artifacts(args.flake, args.attr, full=args.full)
-    except Exception as exc:
+    except (OSError, subprocess.SubprocessError, ValueError) as exc:
         print(f"[prefetch-heavy] unable to inspect closure: {exc}", file=sys.stderr)
         return 0
 

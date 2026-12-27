@@ -1,7 +1,7 @@
 import importlib.util
-from pathlib import Path
 import tempfile
 import unittest
+from pathlib import Path
 
 SCRIPT_PATH = Path(__file__).resolve().parents[1] / "check-repo-hygiene.py"
 
@@ -102,3 +102,15 @@ class RepoHygieneTest(unittest.TestCase):
             (root / "README.md").write_text("[missing](modules/core/nope.nix)\n")
             errors = self.mod.check_markdown_links(root)
             self.assertTrue(any("broken link" in e for e in errors), errors)
+
+    def test_iter_repo_files_prunes_skip_dirs(self):
+        with tempfile.TemporaryDirectory() as tmp:
+            root = Path(tmp)
+            self.make_minimal_repo(root)
+            (root / ".venv" / "lib").mkdir(parents=True)
+            (root / ".venv" / "lib" / "bad.py").write_text("# comment inside venv\n")
+            (root / "__pycache__").mkdir()
+            (root / "__pycache__" / "foo.pyc").write_bytes(b"pyc")
+            files = {p.relative_to(root).as_posix() for p in self.mod.iter_repo_files(root)}
+            self.assertIn("README.md", files)
+            self.assertFalse(any(f.startswith((".venv/", "__pycache__/")) for f in files))

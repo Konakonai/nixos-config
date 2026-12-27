@@ -1,12 +1,12 @@
 import json
 import os
-from pathlib import Path
 import stat
 import subprocess
 import sys
 import tempfile
 import time
 import unittest
+from pathlib import Path
 
 SCRIPT_PATH = Path(__file__).resolve().parents[1] / "update-pins.sh"
 
@@ -186,6 +186,7 @@ sys.exit(int(os.environ.get("TEST_FLATPAK_RC", "0")))
             capture_output=True,
             text=True,
             timeout=timeout,
+            check=False,
         )
 
     def test_early_failure_kills_background_flatpak(self):

@@ -6,6 +6,12 @@ shift
 workflow=update.yml
 branch=auto-update
 fresh=0
+gh_timeout="${GH_TIMEOUT:-30}"
+gh_watch_timeout="${GH_WATCH_TIMEOUT:-7200}"
+poll_interval="${UPGRADE_POLL_INTERVAL:-5}"
+poll_attempts="${UPGRADE_POLL_ATTEMPTS:-24}"
+pr_attempts="${UPGRADE_PR_ATTEMPTS:-6}"
+nixos_version_file="${NIXOS_VERSION_FILE:-/run/current-system/nixos-version}"
 
 usage() {
   cat <<'EOF'
@@ -54,20 +60,25 @@ git merge --ff-only --quiet origin/main || die "main has diverged from origin/ma
 [ -z "$(git rev-list origin/main..main)" ] || die "main has unpushed commits; run git push first"
 
 run_ci() {
-  local since id
-  since="$(date -u +%Y-%m-%dT%H:%M:%SZ)"
-  gh workflow run "$workflow" -f update_pins=true
+  local since prev_id id
+  since="$(date -u -d '60 seconds ago' +%Y-%m-%dT%H:%M:%SZ)"
+  prev_id="$(timeout "$gh_timeout" gh run list --workflow "$workflow" --event workflow_dispatch --limit 1 \
+    --json databaseId --jq '.[0].databaseId // 0' || echo 0)"
+  if [[ ! "$prev_id" =~ ^[0-9]+$ ]]; then
+    prev_id=0
+  fi
+  timeout "$gh_timeout" gh workflow run "$workflow" -f update_pins=true
   id=""
-  for _ in $(seq 24); do
-    sleep 5
-    id="$(gh run list --workflow "$workflow" --event workflow_dispatch --limit 5 \
+  for _ in $(seq "$poll_attempts"); do
+    sleep "$poll_interval"
+    id="$(timeout "$gh_timeout" gh run list --workflow "$workflow" --event workflow_dispatch --limit 5 \
       --json databaseId,createdAt \
-      --jq "map(select(.createdAt >= \"$since\")) | .[0].databaseId // empty")"
+      --jq "map(select((.databaseId > $prev_id) and (.createdAt >= \"$since\"))) | .[0].databaseId // empty")"
     [ -n "$id" ] && break
   done
   [ -n "$id" ] || die "started the CI workflow but could not find its run"
-  say "CI is updating and building (about an hour): $(gh run view "$id" --json url --jq .url)"
-  gh run watch "$id" --exit-status --interval 60 >/dev/null ||
+  say "CI is updating and building (about an hour): $(timeout "$gh_timeout" gh run view "$id" --json url --jq .url)"
+  timeout "$gh_watch_timeout" gh run watch "$id" --exit-status --interval 60 >/dev/null ||
     die "CI run failed; see: gh run view $id --log-failed"
 }
 
@@ -77,13 +88,13 @@ find_pr() {
   local line
   pr=""
   mergeable=""
-  for _ in $(seq 6); do
-    line="$(gh pr list --head "$branch" --state open --limit 1 \
+  for _ in $(seq "$pr_attempts"); do
+    line="$(timeout "$gh_timeout" gh pr list --head "$branch" --state open --limit 1 \
       --json number,mergeable --jq '.[] | "\(.number) \(.mergeable)"')"
     [ -z "$line" ] && return
     read -r pr mergeable <<<"$line"
     [ "$mergeable" != UNKNOWN ] && return
-    sleep 5
+    sleep "$poll_interval"
   done
 }
 
@@ -103,11 +114,11 @@ fi
 if [ -n "$pr" ]; then
   [ "$mergeable" = MERGEABLE ] || die "update PR #$pr is $mergeable; resolve it on GitHub"
   say "merging update PR #$pr"
-  gh pr merge "$pr" --rebase --delete-branch >/dev/null
+  timeout "$gh_timeout" gh pr merge "$pr" --rebase --delete-branch >/dev/null
   git pull --ff-only --quiet origin main
 fi
 
-running="$(sed 's/.*\.//' /run/current-system/nixos-version)"
+running="$(sed 's/.*\.//' "$nixos_version_file")"
 locked="$(jq -r '.nodes[.nodes.root.inputs.nixpkgs].locked.rev' flake.lock)"
 
 if [[ $locked == "$running"* ]]; then

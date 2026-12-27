@@ -2,10 +2,10 @@ import importlib.util
 import io
 import json
 import os
-from pathlib import Path
 import subprocess
 import sys
 import unittest
+from pathlib import Path
 from unittest.mock import patch
 
 SCRIPT = Path(__file__).resolve().parents[1] / "steam-follow.py"
@@ -58,7 +58,7 @@ class SteamFollowTests(unittest.TestCase):
             sys.executable, str(SCRIPT), sys.executable, "-c",
             "import os,sys; print(repr(sys.argv[1:])); print(os.environ['PROBE']); sys.exit(7)",
             "a b", "$(not-a-command)", "--flag",
-        ], env=env, text=True, capture_output=True)
+        ], env=env, text=True, capture_output=True, check=False)
         self.assertEqual(result.returncode, 7)
         self.assertIn("['a b', '$(not-a-command)', '--flag']", result.stdout)
         self.assertIn("unchanged", result.stdout)
@@ -67,7 +67,7 @@ class SteamFollowTests(unittest.TestCase):
         env = dict(os.environ, NIRI_SOCKET="/missing", SteamAppId="3548580", PATH="/missing")
         result = subprocess.run([
             sys.executable, str(SCRIPT), sys.executable, "-c", "raise SystemExit(9)",
-        ], env=env, text=True, capture_output=True)
+        ], env=env, text=True, capture_output=True, check=False)
         self.assertEqual(result.returncode, 9)
         self.assertIn("launching without placement", result.stderr)
 

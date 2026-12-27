@@ -50,26 +50,55 @@ log() {
 }
 
 port_state() {
+  local state=""
   if [ -r "$1/state" ]; then
-    cat "$1/state"
+    IFS= read -r state < "$1/state" || true
+    printf '%s' "$state"
   else
-    echo missing
+    printf 'missing'
   fi
 }
 
-states() {
+CURRENT_STATES=""
+read_states() {
+  local port state
+  CURRENT_STATES=""
   for port in "${ports[@]}"; do
-    printf '%s=%s ' "$(basename "$port")" "$(port_state "$port")"
+    state="missing"
+    if [ -r "$port/state" ]; then
+      state=""
+      IFS= read -r state < "$port/state" || true
+    fi
+    CURRENT_STATES+="${port##*/}=$state "
   done
 }
 
+states() {
+  read_states
+  printf '%s' "$CURRENT_STATES"
+}
+
 attached() {
-  case "$(states)" in
-    *configured* | *suspended*)
-      return 0
-      ;;
-  esac
+  local port state
+  for port in "${ports[@]}"; do
+    [ -r "$port/state" ] || continue
+    state=""
+    IFS= read -r state < "$port/state" || true
+    case "$state" in
+      *configured* | *suspended*)
+        return 0
+        ;;
+    esac
+  done
   return 1
+}
+
+data_role() {
+  local role=""
+  if [ -r "$typec/data_role" ]; then
+    IFS= read -r role < "$typec/data_role" || true
+  fi
+  printf '%s' "${role:-unknown}"
 }
 
 bounce_ports() {
@@ -79,7 +108,9 @@ bounce_ports() {
       continue
     fi
     printf '1\n' > "$port/disable"
-    sleep "$bounce_wait"
+    if [ "$bounce_wait" != "0" ]; then
+      sleep "$bounce_wait"
+    fi
     printf '0\n' > "$port/disable"
   done
 }
@@ -110,33 +141,69 @@ reload_ucsi() {
   local now last
   read -r now _ < /proc/uptime
   now=${now%.*}
-  last=$(cat "$ucsi_stamp" 2>/dev/null || echo "-$ucsi_cooldown")
+  last="-$ucsi_cooldown"
+  if [ -r "$ucsi_stamp" ]; then
+    IFS= read -r last < "$ucsi_stamp" || true
+    [ -n "$last" ] || last="-$ucsi_cooldown"
+  fi
   if [ $((now - last)) -lt "$ucsi_cooldown" ]; then
     log "UCSI was reloaded $((now - last)) s ago, skip reload"
     return 0
   fi
   printf '%s\n' "$now" > "$ucsi_stamp"
   printf '%s\n' "$ucsi_dev" > "$ucsi_drv/unbind" 2>/dev/null || true
-  sleep "$ucsi_wait"
+  if [ "$ucsi_wait" != "0" ]; then
+    sleep "$ucsi_wait"
+  fi
   printf '%s\n' "$ucsi_dev" > "$ucsi_drv/bind" 2>/dev/null || true
 }
 
-mkdir -p "$(dirname "$lock")"
+mkdir -p "${lock%/*}"
 exec 9>"$lock"
 
 if [ "$mode" = watch ]; then
-  interval=${WATCH_INTERVAL:-4}
+  base_interval=${WATCH_INTERVAL:-4}
+  max_interval=${WATCH_MAX_INTERVAL:-60}
+  max_cycles=${WATCH_MAX_CYCLES:-0}
+  if [ -n "${WATCH_ONCE:-}" ]; then
+    max_cycles=1
+  fi
+  interval=$base_interval
+  prev_states=""
+  cycle=0
   while true; do
     flock 9
-    if ! attached; then
+    read_states
+    before_states=$CURRENT_STATES
+    is_attached=0
+    if attached; then
+      is_attached=1
+    else
       bounce_ports
-      sleep "$ucsi_wait"
+      if [ "$ucsi_wait" != "0" ]; then
+        sleep "$ucsi_wait"
+      fi
+      read_states
       if attached; then
-        log "watch recovered $(states)"
+        is_attached=1
+        log "watch recovered $CURRENT_STATES"
       fi
     fi
+    after_states=$CURRENT_STATES
     flock -u 9
-    [ -n "${WATCH_ONCE:-}" ] && exit 0
+    cycle=$((cycle + 1))
+    if [ "$max_cycles" -gt 0 ] && [ "$cycle" -ge "$max_cycles" ]; then
+      exit 0
+    fi
+    if [ "$is_attached" -eq 1 ] || [ "$before_states" != "$prev_states" ] || [ "$after_states" != "$before_states" ]; then
+      interval=$base_interval
+    elif [ "$interval" -lt "$max_interval" ]; then
+      interval=$((interval * 2))
+      if [ "$interval" -gt "$max_interval" ]; then
+        interval=$max_interval
+      fi
+    fi
+    prev_states=$after_states
     sleep "$interval"
   done
 fi
@@ -149,7 +216,7 @@ if [ "$name" = tb ]; then
 fi
 
 if [ "$mode" = prepare ]; then
-  log "prepare PCI awake, alt-modes cleared, role=$(cat "$typec/data_role" 2>/dev/null || echo unknown)"
+  log "prepare PCI awake, alt-modes cleared, role=$(data_role)"
   exit 0
 fi
 
@@ -180,7 +247,9 @@ if [ "$name" = pch ]; then
   clear_alt_modes
 fi
 bounce_ports
-sleep "$ucsi_wait"
+if [ "$ucsi_wait" != "0" ]; then
+  sleep "$ucsi_wait"
+fi
 
 if attached; then
   log "attached after bounce $(states)"
@@ -189,10 +258,14 @@ fi
 
 log "still idle, reload UCSI and bounce again"
 reload_ucsi
-sleep "$ucsi_wait"
+if [ "$ucsi_wait" != "0" ]; then
+  sleep "$ucsi_wait"
+fi
 if [ "$name" = tb ]; then
   clear_alt_modes
 fi
 bounce_ports
-sleep "$ucsi_wait"
-log "done $(states)role=$(cat "$typec/data_role" 2>/dev/null || echo unknown)"
+if [ "$ucsi_wait" != "0" ]; then
+  sleep "$ucsi_wait"
+fi
+log "done $(states)role=$(data_role)"

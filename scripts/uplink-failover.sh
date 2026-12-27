@@ -2,6 +2,13 @@ set -euo pipefail
 
 iface=${UPLINK_IFACE:?UPLINK_IFACE is required}
 interval=${UPLINK_INTERVAL:-10}
+if [ -n "${UPLINK_HEALTHY_INTERVAL+x}" ]; then
+  healthy_interval=$UPLINK_HEALTHY_INTERVAL
+elif [ "$interval" = "0" ]; then
+  healthy_interval=0
+else
+  healthy_interval=30
+fi
 fail_after=${UPLINK_FAIL_AFTER:-3}
 recover_after=${UPLINK_RECOVER_AFTER:-3}
 penalty=${UPLINK_PENALTY_METRIC:-20600}
@@ -13,14 +20,28 @@ log() {
 }
 
 default_metric() {
-  { ip -4 route show default dev "$iface" 2>/dev/null || true; } |
-    awk 'NR == 1 { m = 0; for (i = 1; i < NF; i++) if ($i == "metric") m = $(i + 1); print m }'
+  local out line token next=0
+  local -a tokens=()
+  out=$(ip -4 route show default dev "$iface" 2>/dev/null || true)
+  IFS= read -r line <<< "$out" || true
+  read -r -a tokens <<< "$line" || true
+  for token in "${tokens[@]}"; do
+    if [ "$next" -eq 1 ]; then
+      case "$token" in
+        '' | *[!0-9]*) return 0 ;;
+        *) printf '%s' "$token"; return 0 ;;
+      esac
+    fi
+    if [ "$token" = metric ]; then
+      next=1
+    fi
+  done
 }
 
 probe() {
   local url
   for url in "${probes[@]}"; do
-    if curl --silent --output /dev/null --interface "$iface" \
+    if curl --silent --head --output /dev/null --interface "$iface" \
       --connect-timeout 3 --max-time 5 "$url"; then
       return 0
     fi
@@ -61,10 +82,15 @@ oks=0
 tick=0
 while :; do
   metric=$(default_metric)
+  sleep_for=$healthy_interval
   if [ -z "$metric" ]; then
     fails=0
     oks=0
   else
+    penalized=0
+    if [ "$metric" -ge "$penalty" ]; then
+      penalized=1
+    fi
     if probe; then
       oks=$((oks + 1))
       fails=0
@@ -73,12 +99,18 @@ while :; do
       oks=0
     fi
 
-    if [ "$metric" -lt "$penalty" ] && [ "$fails" -ge "$fail_after" ]; then
+    if [ "$penalized" -eq 0 ] && [ "$fails" -ge "$fail_after" ]; then
       penalize
+      penalized=1
       fails=0
-    elif [ "$metric" -ge "$penalty" ] && [ "$oks" -ge "$recover_after" ]; then
+    elif [ "$penalized" -eq 1 ] && [ "$oks" -ge "$recover_after" ]; then
       restore
+      penalized=0
       oks=0
+    fi
+
+    if [ "$penalized" -eq 1 ] || [ "$fails" -gt 0 ]; then
+      sleep_for=$interval
     fi
   fi
 
@@ -86,5 +118,5 @@ while :; do
   if [ "$max_ticks" -gt 0 ] && [ "$tick" -ge "$max_ticks" ]; then
     break
   fi
-  sleep "$interval"
+  sleep "$sleep_for"
 done

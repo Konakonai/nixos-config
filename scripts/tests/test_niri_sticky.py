@@ -1,11 +1,16 @@
 import importlib.util
 import json
-from pathlib import Path
+import os
+import signal
 import socket
+import subprocess
+import sys
 import tempfile
 import threading
 import time
 import unittest
+from pathlib import Path
+from unittest import mock
 
 SCRIPT = Path(__file__).resolve().parents[1] / "niri-sticky.py"
 spec = importlib.util.spec_from_file_location("niri_sticky", SCRIPT)
@@ -46,6 +51,8 @@ class NiriStickyTests(unittest.TestCase):
         self.assertFalse(state.is_auto_sticky(win(7, "top.imsyy.splayer_next", "SPlayer-Next")))
         self.assertFalse(state.is_auto_sticky(win(8, "nectarlink", "NectarLink")))
         self.assertFalse(state.is_auto_sticky(win(9, "nectarlink", "Brave · Phone")))
+        self.assertFalse(state.is_auto_sticky(win(10, "nectarlink", "NectarLink Shelf Extra")))
+        self.assertFalse(state.is_auto_sticky(win(11, "nectarlink", "Other Nectar Island")))
 
     def test_follows_workspace_switch_on_same_output_only(self):
         state = sticky.StickyState()
@@ -373,6 +380,122 @@ class NiriStickyTests(unittest.TestCase):
             self.assertFalse(daemon_thread.is_alive())
             self.assertEqual(rc_box, [1])
             self.assertFalse(ctl_sock.exists())
+
+    def test_show_osd_ignores_timeout(self):
+        with (
+            mock.patch.object(sticky.shutil, "which", return_value="/usr/bin/noctalia"),
+            mock.patch.object(
+                sticky.subprocess,
+                "run",
+                side_effect=subprocess.TimeoutExpired(["noctalia"], 1.5),
+            ),
+        ):
+            sticky.show_osd("pinned", "Example")
+
+    def test_handle_control_command_rolls_back_when_float_fails(self):
+        state = sticky.StickyState()
+        tiled = win(60, "kitty", "shell", workspace_id=1, is_floating=False)
+        state.windows[60] = dict(tiled)
+        with (
+            mock.patch.object(sticky, "focused_window", return_value=tiled),
+            mock.patch.object(
+                sticky, "move_window_to_floating", side_effect=OSError("ipc broken")
+            ),
+            self.assertRaises(OSError),
+        ):
+            sticky.handle_control_command(state, "/fake.sock", "toggle")
+        self.assertNotIn(60, state.pinned_ids)
+        self.assertFalse(state.windows[60]["is_floating"])
+
+    def test_daemon_refuses_to_unlink_active_control_socket(self):
+        with tempfile.TemporaryDirectory() as td:
+            niri_sock = Path(td) / "niri.sock"
+            ctl_sock = Path(td) / "sticky.sock"
+
+            server, _actions, stream_holder, stream_events = self._start_fake_niri(
+                niri_sock,
+                lambda: [win(50, "kitty", "shell", workspace_id=1, is_floating=True)],
+            )
+            stop_event = threading.Event()
+            rc_box = []
+            daemon_thread = threading.Thread(
+                target=lambda: rc_box.append(
+                    sticky.run_daemon(
+                        str(niri_sock),
+                        ctl_sock,
+                        stop_event=stop_event,
+                        reconnect_delays=(0.02,),
+                    )
+                ),
+                daemon=True,
+            )
+            daemon_thread.start()
+            with stream_events:
+                self.assertTrue(
+                    stream_events.wait_for(lambda: len(stream_holder) >= 1, timeout=3.0)
+                )
+            for _ in range(50):
+                if ctl_sock.exists():
+                    break
+                time.sleep(0.02)
+
+            second_rc = sticky.run_daemon(
+                str(niri_sock),
+                ctl_sock,
+                stop_event=threading.Event(),
+                reconnect_delays=(0.02,),
+            )
+            self.assertEqual(second_rc, 1)
+            self.assertTrue(ctl_sock.exists())
+            self.assertEqual(sticky.send_control_command(ctl_sock, "list", osd=False), 0)
+
+            stop_event.set()
+            daemon_thread.join(timeout=3.0)
+            stream_holder[0].close()
+            server.close()
+            self.assertEqual(rc_box, [0])
+
+    def test_daemon_sigterm_wakes_self_pipe_immediately(self):
+        with tempfile.TemporaryDirectory() as td:
+            niri_sock = Path(td) / "niri.sock"
+            server, _actions, stream_holder, stream_events = self._start_fake_niri(
+                niri_sock,
+                lambda: [win(50, "kitty", "shell", workspace_id=1, is_floating=True)],
+            )
+            env = os.environ | {
+                "NIRI_SOCKET": str(niri_sock),
+                "XDG_RUNTIME_DIR": td,
+            }
+            proc = subprocess.Popen(
+                [sys.executable, "-B", str(SCRIPT), "daemon"],
+                env=env,
+                stdout=subprocess.PIPE,
+                stderr=subprocess.PIPE,
+                text=True,
+            )
+            try:
+                with stream_events:
+                    self.assertTrue(
+                        stream_events.wait_for(lambda: len(stream_holder) >= 1, timeout=3.0)
+                    )
+                for _ in range(50):
+                    if (Path(td) / "niri-sticky.sock").exists():
+                        break
+                    time.sleep(0.02)
+                t0 = time.monotonic()
+                proc.send_signal(signal.SIGTERM)
+                rc = proc.wait(timeout=3.0)
+                elapsed = time.monotonic() - t0
+                self.assertEqual(rc, 0)
+                self.assertLess(elapsed, 0.5)
+                self.assertFalse((Path(td) / "niri-sticky.sock").exists())
+            finally:
+                if proc.poll() is None:
+                    proc.kill()
+                    proc.wait(timeout=3.0)
+                for conn in stream_holder:
+                    conn.close()
+                server.close()
 
 
 if __name__ == "__main__":

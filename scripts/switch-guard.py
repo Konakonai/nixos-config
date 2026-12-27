@@ -1,10 +1,10 @@
 #!/usr/bin/env python3
 import argparse
 import os
-from pathlib import Path
 import re
 import subprocess
 import sys
+from pathlib import Path
 
 CORE_PACKAGE_RE = re.compile(r"^[a-z0-9]{32}-(glibc|systemd|linux-pam)-[0-9]+(?:\.[0-9]+)*(?:-[0-9]+)?$")
 

@@ -1,9 +1,8 @@
-from pathlib import Path
 import os
 import subprocess
 import tempfile
 import unittest
-
+from pathlib import Path
 
 ROOT = Path(__file__).resolve().parents[2]
 SCRIPT = ROOT / "scripts/external-power.sh"
@@ -31,6 +30,7 @@ class ExternalPowerTest(unittest.TestCase):
             env=env,
             capture_output=True,
             text=True,
+            check=False,
         )
 
     def test_false_when_no_supplies_exist(self):

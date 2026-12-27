@@ -1,9 +1,10 @@
-from pathlib import Path
 import os
+import shutil
+import stat
 import subprocess
 import tempfile
 import unittest
-
+from pathlib import Path
 
 ROOT = Path(__file__).resolve().parents[2]
 SCRIPT = ROOT / "scripts/reset-usbc.sh"
@@ -45,6 +46,7 @@ class TbUsbcResetTest(unittest.TestCase):
             env=env,
             capture_output=True,
             text=True,
+            check=False,
         )
 
     def test_skips_when_superspeed_already_configured(self):
@@ -101,10 +103,53 @@ class TbUsbcResetTest(unittest.TestCase):
             env=env,
             capture_output=True,
             text=True,
+            check=False,
         )
         self.assertEqual(result.returncode, 0, result.stderr)
         self.assertEqual((self.pch_hs / "disable").read_text(), "0\n")
         self.assertEqual((self.ucsi / "unbind").read_text(), "")
+
+    def test_watch_backs_off_while_unattached_and_resets_on_state_change(self):
+        fake_bin = self.root / "bin"
+        fake_bin.mkdir()
+        sleep_log = self.root / "sleep.log"
+        sleep_stub = fake_bin / "sleep"
+        sleep_stub.write_text(
+            f"#!{shutil.which('bash')}\n"
+            f'echo "$1" >> "{sleep_log}"\n'
+            f'count=$(wc -l < "{sleep_log}")\n'
+            f'if [ "$count" -eq 6 ]; then\n'
+            f'  printf "configured\\n" > "{self.ss / "state"}"\n'
+            f"fi\n"
+        )
+        sleep_stub.chmod(sleep_stub.stat().st_mode | stat.S_IXUSR)
+
+        env = os.environ | {
+            "PATH": f"{fake_bin}:{os.environ['PATH']}",
+            "SYSROOT": str(self.root),
+            "WATCH_INTERVAL": "4",
+            "WATCH_MAX_INTERVAL": "60",
+            "WATCH_MAX_CYCLES": "8",
+        }
+        result = subprocess.run(
+            ["bash", str(SCRIPT), "tb", "watch"],
+            env=env,
+            capture_output=True,
+            text=True,
+            check=False,
+        )
+        self.assertEqual(result.returncode, 0, result.stderr)
+        sleeps = sleep_log.read_text().splitlines()
+        self.assertEqual(sleeps, ["4", "8", "16", "32", "60", "60", "4"])
+
+    def test_builtin_state_reader_handles_missing_and_no_trailing_newline(self):
+        (self.hs / "state").unlink()
+        self._write(self.ss / "state", "configured")
+        result = self.run_script()
+        self.assertEqual(result.returncode, 0, result.stderr)
+        self.assertIn("usb1-port1=missing", result.stderr)
+        self.assertIn("usb2-port1=configured", result.stderr)
+        self.assertIn("already has a device", result.stderr)
 
     def test_rearm_bounces_pch_hs_without_ucsi(self):
         result = self.run_script("rearm")

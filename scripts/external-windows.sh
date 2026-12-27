@@ -59,11 +59,6 @@ if [[ -n "$mounted" ]]; then
   fail "A Windows disk partition is still mounted. The VM was not started."
 fi
 
-require_disk_state
-if [[ -n "$mounted" ]]; then
-  fail "A Windows disk partition is still mounted. The VM was not started."
-fi
-
 if ! virsh --connect "$connection" start "$domain"; then
   require_disk_state
   if [[ -n "$mounted" ]]; then

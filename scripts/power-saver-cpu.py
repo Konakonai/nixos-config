@@ -1,8 +1,8 @@
 import asyncio
 import json
-from pathlib import Path
 import re
 import sys
+from pathlib import Path
 
 CPU_ROOT = Path("/sys/devices/system/cpu")
 TURBO = CPU_ROOT / "intel_pstate/no_turbo"
@@ -161,9 +161,12 @@ async def main():
                 "OnBattery", "ActiveProfile"
             }.intersection(message.body[2]):
                 changed.set()
-        elif message.interface == "org.freedesktop.DBus" and message.member == "NameOwnerChanged":
-            if message.body[0] in SERVICES:
-                changed.set()
+        elif (
+            message.interface == "org.freedesktop.DBus"
+            and message.member == "NameOwnerChanged"
+            and message.body[0] in SERVICES
+        ):
+            changed.set()
 
     bus.add_message_handler(event)
     for rule in match_rules():

@@ -22,10 +22,7 @@ cleanup() {
     kill_pgrp "$pid"
   done
   if [ -n "$flatpak_pid" ]; then
-    if kill -0 "$flatpak_pid" 2>/dev/null; then
-      kill "$flatpak_pid" 2>/dev/null || true
-      wait "$flatpak_pid" 2>/dev/null || true
-    fi
+    kill_pgrp "$flatpak_pid"
   fi
   rm -rf "$tmpdir"
 }
@@ -144,7 +141,7 @@ update_antigravity() {
   if [ "${SKIP_ARIA2:-0}" != "1" ] && command -v aria2c >/dev/null 2>&1; then
     url="https://storage.googleapis.com/antigravity-public/antigravity-hub/${ver}-${build_id}/linux-x64/Antigravity.tar.gz"
     archive="$tmpdir/Antigravity.tar.gz"
-    if aria2c \
+    if timeout --kill-after=10 "${ARIA2_TIMEOUT:-600}" aria2c \
       --file-allocation=none \
       --allow-overwrite=true \
       --auto-file-renaming=false \

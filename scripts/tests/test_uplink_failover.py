@@ -1,11 +1,10 @@
-from pathlib import Path
 import os
 import shutil
 import stat
 import subprocess
 import tempfile
 import unittest
-
+from pathlib import Path
 
 ROOT = Path(__file__).resolve().parents[2]
 SCRIPT = ROOT / "scripts/uplink-failover.sh"
@@ -64,7 +63,7 @@ class UplinkFailoverTest(unittest.TestCase):
     def set_metric(self, metric):
         (self.state / "metric").write_text(f"{metric}\n" if metric else "")
 
-    def run_ticks(self, probes, ticks=None, urls="https://223.5.5.5/"):
+    def run_ticks(self, probes, ticks=None, urls="https://223.5.5.5/", extra_env=None):
         (self.state / "probes").write_text("".join(f"{p}\n" for p in probes))
         env = os.environ | {
             "PATH": f"{self.bin}:{os.environ['PATH']}",
@@ -74,8 +73,14 @@ class UplinkFailoverTest(unittest.TestCase):
             "UPLINK_MAX_TICKS": str(ticks if ticks is not None else len(probes)),
             "UPLINK_PROBES": urls,
         }
+        if extra_env:
+            env.update(extra_env)
         proc = subprocess.run(
-            ["bash", str(SCRIPT)], env=env, capture_output=True, text=True
+            ["bash", str(SCRIPT)],
+            env=env,
+            capture_output=True,
+            text=True,
+            check=False,
         )
         self.assertEqual(proc.returncode, 0, proc.stderr)
         return proc
@@ -129,15 +134,47 @@ class UplinkFailoverTest(unittest.TestCase):
         self.assertEqual(self.modifies(), [])
         self.assertEqual(len(self.curl_calls()), 6)
 
-    def test_probes_bind_to_the_wifi_interface(self):
+    def test_probes_bind_to_the_wifi_interface_and_use_head(self):
         self.run_ticks(["ok"])
-        self.assertIn("--interface wlp0s20f3", self.curl_calls()[0])
+        call = self.curl_calls()[0]
+        self.assertIn("--interface wlp0s20f3", call)
+        self.assertIn("--head", call)
 
     def test_does_nothing_without_a_wifi_default_route(self):
         self.set_metric("")
         self.run_ticks([], ticks=4)
         self.assertEqual(self.curl_calls(), [])
         self.assertEqual(self.modifies(), [])
+
+    def test_ignores_default_route_without_metric_field(self):
+        fake_ip = self.bin / "ip"
+        fake_ip.write_text(
+            f"#!{shutil.which('bash')}\n"
+            'echo "default via 192.168.31.1 dev wlp0s20f3 proto static"\n'
+            "exit 0\n"
+        )
+        fake_ip.chmod(fake_ip.stat().st_mode | stat.S_IXUSR)
+        self.run_ticks(["fail"] * 4, ticks=4)
+        self.assertEqual(self.curl_calls(), [])
+        self.assertEqual(self.modifies(), [])
+
+    def test_adaptive_interval_uses_healthy_and_drops_on_failure_or_penalty(self):
+        sleep_log = self.state / "sleep.log"
+        fake_sleep = self.bin / "sleep"
+        fake_sleep.write_text(
+            f"#!{shutil.which('bash')}\n"
+            f'echo "$1" >> "{sleep_log}"\n'
+        )
+        fake_sleep.chmod(fake_sleep.stat().st_mode | stat.S_IXUSR)
+
+        self.run_ticks(
+            ["ok", "fail", "fail", "fail", "ok", "ok", "ok", "ok"],
+            extra_env={"UPLINK_INTERVAL": "10", "UPLINK_HEALTHY_INTERVAL": "30"},
+        )
+        self.assertEqual(
+            sleep_log.read_text().splitlines(),
+            ["30", "10", "10", "10", "10", "10", "30"],
+        )
 
 
 if __name__ == "__main__":

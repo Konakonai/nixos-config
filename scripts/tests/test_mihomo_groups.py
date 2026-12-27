@@ -1,9 +1,8 @@
-from pathlib import Path
 import re
 import unittest
+from pathlib import Path
 
 import yaml
-
 
 ROOT = Path(__file__).resolve().parents[2]
 AFTER = ROOT / "modules/services/mihomo/config-after-proxies.yaml"

@@ -1,7 +1,7 @@
 import importlib.util
-from pathlib import Path
 import tempfile
 import unittest
+from pathlib import Path
 from unittest import mock
 
 SCRIPT_PATH = Path(__file__).resolve().parents[1] / "prefetch-heavy.py"

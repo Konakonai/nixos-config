@@ -1,9 +1,11 @@
+import argparse
 import importlib.util
-from pathlib import Path
+import tempfile
 import unittest
+from pathlib import Path
+from unittest import mock
 
 import yaml
-
 
 ROOT = Path(__file__).resolve().parents[2]
 SCRIPT = ROOT / "scripts/urnetwork-tr-picker.py"
@@ -85,6 +87,57 @@ class UrnetworkTrPickerTest(unittest.TestCase):
             PICKER.parse_adb_devices(output),
             ["3b8fd715", "100.121.227.28:5555"],
         )
+
+    def test_adb_env_disables_mdns(self):
+        env = PICKER.adb_env("/tmp/key")
+        self.assertEqual(env["ADB_MDNS"], "0")
+        self.assertEqual(env["ADB_VENDOR_KEYS"], "/tmp/key")
+
+    def test_resolve_phone_serial_skips_adb_when_unreachable(self):
+        with (
+            mock.patch.object(PICKER.shutil, "which", return_value="/usr/bin/adb"),
+            mock.patch.object(PICKER, "has_usb_adb_device", return_value=False),
+            mock.patch.object(PICKER, "tcp_reachable", return_value=False),
+            mock.patch.object(PICKER.subprocess, "run") as run_mock,
+        ):
+            self.assertIsNone(PICKER.resolve_phone_serial("100.121.227.28:5555", {}))
+            run_mock.assert_not_called()
+
+    def test_run_picker_keeps_existing_proxy_when_no_candidates_found(self):
+        with tempfile.TemporaryDirectory() as td:
+            root = Path(td)
+            api_key = root / "key"
+            api_key.write_text("tok\n", encoding="utf-8")
+            args = argparse.Namespace(
+                status=False,
+                sync_phone=False,
+                api_key_file=str(api_key),
+                state_file=str(root / "state.json"),
+                provider_file=str(root / "provider.yaml"),
+                mihomo_config=str(root / "config.yaml"),
+                mihomo_api="http://127.0.0.1:9090",
+                provider_name="urnetwork-tr",
+                dialer_proxy="Auto",
+                group="urnetwork-tr",
+                phone_adb_tcp="",
+                phone_provider_file="/tmp/p.yaml",
+                phone_mihomo_port=9090,
+                adb_vendor_keys="",
+                no_phone_sync=True,
+                max_score=50,
+                force=True,
+                dry_run=False,
+            )
+            existing = [{"client_id": "old-1"}]
+            with (
+                mock.patch.object(PICKER, "list_proxies", return_value=existing),
+                mock.patch.object(PICKER, "find_turkey_location_id", return_value="loc-tr"),
+                mock.patch.object(PICKER, "find_turkey_providers", return_value=[]),
+                mock.patch.object(PICKER, "remove_client") as rm_mock,
+            ):
+                rc = PICKER.run_picker(args)
+            self.assertEqual(rc, 1)
+            rm_mock.assert_not_called()
 
 
 if __name__ == "__main__":

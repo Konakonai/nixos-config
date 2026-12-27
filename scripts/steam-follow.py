@@ -82,14 +82,29 @@ def main():
     watcher.start()
     try:
         game = subprocess.Popen(command)
+
+        def forward_signal(signum, _frame):
+            try:
+                game.send_signal(signum)
+            except ProcessLookupError:
+                pass
+
         for sig in (signal.SIGTERM, signal.SIGINT, signal.SIGHUP):
-            signal.signal(sig, lambda signum, frame: game.send_signal(signum))
+            signal.signal(sig, forward_signal)
         status = game.wait()
     finally:
         events.terminate()
-        events.wait(timeout=5)
+        try:
+            events.wait(timeout=5)
+        except subprocess.TimeoutExpired:
+            events.kill()
+            events.wait(timeout=5)
         watcher.join(timeout=5)
-        events.stdout.close()
+        if not watcher.is_alive() and events.stdout is not None:
+            try:
+                events.stdout.close()
+            except OSError:
+                pass
     return status if status >= 0 else 128 - status
 
 

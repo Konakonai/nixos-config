@@ -1,9 +1,8 @@
-from pathlib import Path
 import os
 import subprocess
 import tempfile
 import unittest
-
+from pathlib import Path
 
 ROOT = Path(__file__).resolve().parents[2]
 SCRIPT = ROOT / "scripts/reset-usbc.sh"
@@ -39,6 +38,7 @@ class PchUsbcResetTest(unittest.TestCase):
             env=env,
             capture_output=True,
             text=True,
+            check=False,
         )
 
     def test_skips_when_superspeed_already_configured(self):
@@ -70,7 +70,13 @@ class PchUsbcResetTest(unittest.TestCase):
 
     def test_rejects_tb_only_modes(self):
         env = os.environ | {"SYSROOT": str(self.root)}
-        result = subprocess.run(["bash", str(SCRIPT), "pch", "watch"], env=env, capture_output=True, text=True)
+        result = subprocess.run(
+            ["bash", str(SCRIPT), "pch", "watch"],
+            env=env,
+            capture_output=True,
+            text=True,
+            check=False,
+        )
         self.assertEqual(result.returncode, 2)
         self.assertIn("usage", result.stderr)
 

@@ -1,11 +1,10 @@
-from pathlib import Path
 import os
 import shutil
 import stat
 import subprocess
 import tempfile
 import unittest
-
+from pathlib import Path
 
 ROOT = Path(__file__).resolve().parents[2]
 SCRIPT = ROOT / "scripts/external-windows.sh"
@@ -145,6 +144,7 @@ done
             env=self.env | env,
             capture_output=True,
             text=True,
+            check=False,
         )
         self.trace.touch()
         return result, self.trace.read_text()
@@ -203,7 +203,7 @@ done
         self.assertIn("virt-viewer --connect qemu:///system --wait --reconnect external-windows-11", trace)
 
     def test_remount_between_probes_does_not_start_vm(self):
-        result, trace = self.run_launcher(INSERT_MOUNT_ON="3")
+        result, trace = self.run_launcher(INSERT_MOUNT_ON="2")
         self.assertNotEqual(result.returncode, 0)
         self.assertFalse(self.started(trace))
         self.assertNotIn("START-ATTEMPT", trace)

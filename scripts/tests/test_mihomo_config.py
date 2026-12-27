@@ -1,9 +1,8 @@
-from pathlib import Path
 import os
 import subprocess
 import tempfile
 import unittest
-
+from pathlib import Path
 
 ROOT = Path(__file__).resolve().parents[2]
 SCRIPT = ROOT / "scripts/generate-mihomo-config.sh"
@@ -30,6 +29,7 @@ class MihomoConfigTest(unittest.TestCase):
             env=self.env,
             capture_output=True,
             text=True,
+            check=False,
         )
 
     def test_successful_generation_concatenates_and_publishes(self):
@@ -81,6 +81,7 @@ class MihomoConfigTest(unittest.TestCase):
             env=self.env,
             capture_output=True,
             text=True,
+            check=False,
         )
         self.assertEqual(result.returncode, 0, result.stderr)
         import yaml
