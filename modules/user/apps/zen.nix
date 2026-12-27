@@ -42,9 +42,8 @@ in
 
         "layout.spellcheckDefault" = 0;
 
-        "browser.startup.page" = 1;
-        "browser.sessionstore.resume_from_crash" = false;
-        "browser.sessionstore.resume_session_once" = false;
+        "browser.startup.page" = 3;
+        "browser.sessionstore.resume_from_crash" = true;
 
         "network.dns.disableIPv6" = true;
         "media.peerconnection.ice.default_address_only" = true;
