@@ -3,7 +3,7 @@
 # ❄️ lilya's NixOS Configuration
 
 Declarative single-host **NixOS + Home Manager** flake for a Lenovo ThinkBook 16p Gen 4<br/>
-running **Niri + Noctalia** (Catppuccin Lavender Light) with **Plasma Wayland** as fallback.
+running **Niri + Noctalia** (Catppuccin Lavender Light).
 
 <p>
   <a href="https://nixos.org/"><img alt="NixOS Unstable" src="https://img.shields.io/badge/NixOS-unstable-7287fd?style=for-the-badge&logo=nixos&logoColor=eff1f5&labelColor=4c4f69"></a>
@@ -49,7 +49,7 @@ running **Niri + Noctalia** (Catppuccin Lavender Light) with **Plasma Wayland** 
 | Layer | Components |
 |---|---|
 | **OS & Packaging** | NixOS (`nixos-unstable`), Flakes, Home Manager (integrated as NixOS module), `nh` |
-| **Compositor & Shell** | [Niri](https://github.com/YaLTeR/niri) (primary) + [Noctalia](https://github.com/noctalia-dev/noctalia) · KDE Plasma Wayland (fallback via `plasma-manager`) |
+| **Compositor & Shell** | [Niri](https://github.com/YaLTeR/niri) + [Noctalia](https://github.com/noctalia-dev/noctalia) |
 | **Theme** | Catppuccin Lavender Light (`adw-gtk3`, `klassy` Qt6, Colloid icons, synced via Noctalia templates) |
 | **Terminal & CLI** | Fish + Starship, Kitty, Yazi, Fastfetch, `btop`, `ripgrep`, `fd`, `direnv` |
 | **Editor & Browsers** | Zed, Zen Browser (Beta), Brave Origin, Chromium |
@@ -76,7 +76,7 @@ All imports are explicit—no `lib/` abstraction layer and no directory auto-sca
 │   ├── shared/                  # theme-settings.nix (shared palette, fonts, radii)
 │   ├── core/                    # System base: base, nix, boot, graphics, networking, power, usb-c, backup, virtualization
 │   ├── services/                # Dual-layer services: mihomo/, media (OpenList/Jellyfin/rclone), nectarlink
-│   ├── desktop/                 # Session & visuals: display/, fonts, fcitx5, niri/, noctalia, plasma, theme, mime
+│   ├── desktop/                 # Session & visuals: display/, fonts, fcitx5, niri/, noctalia, theme, mime
 │   └── user/                    # Workflows & apps: shell, nixos-tools, packages, ai, gaming, music, apps/
 ├── pkgs/                        # Local packages & upstream overrides (exported as pkgs.lilya)
 ├── patches/                     # Minimal upstream patches (noctalia-mihomo-control)
@@ -139,7 +139,7 @@ nix build github:Konakonai/nixos-config#<package>
 |---|---|
 | Niri, keybinds, monitors, MIME, fonts, GTK/Qt theme files | Continuously managed by Nix |
 | Noctalia `config.toml` / `settings.toml` | Nix default layer / GUI delta layer (`~/.local/state/noctalia/`) |
-| Plasma keys declared via `plasma-manager` | Rewritten on activation; all other keys owned by Plasma |
+| Dolphin, Konsole, Okular & KDE keys via `kwriteconfig6` | Rewritten on activation; all other keys owned by the apps |
 | Zed `settings.json`, LibreOffice toolbars | Seeded once, then owned by the app |
 | Jellyfin libraries & dashboard settings | Runtime state (`/var/lib/jellyfin`, excluded from backups); disable real-time monitoring, chapter images, and trickplay on cloud mounts |
 | Flatpak apps, Noctalia community plugins | Runtime-installed, not pinned in `flake.lock` (except patched `mihomo-control`) |
@@ -186,7 +186,7 @@ Not tracked in Git: `~/.config/age/mihomo.txt` (age identity and root of trust f
 <summary><b>Hardware &amp; session quirks</b></summary>
 
 - **Lid switch**: Closing the lid does not suspend (`s2idle` resume is unreliable on this machine; the panel itself turns off).
-- **Qt environment**: `QT_QPA_PLATFORMTHEME=qt6ct` and related decoration vars are scoped strictly to Niri's `environment {}` block so Plasma uses a stock KDE session.
+- **Qt environment**: `QT_QPA_PLATFORMTHEME=qt6ct` and related decoration vars are scoped to Niri's `environment {}` block.
 - **Cold-boot HM activation**: `home-manager-lilya.service` runs after `systemd-user-sessions.service` so SDDM isn't blocked on boot; if themes look incomplete on a cold boot, log out and back in once.
 - **External Windows VM**: Always shut down inside the guest before unplugging the USB drive; never mount it on the host while the VM is running; VMX is intentionally not exposed to the guest.
 

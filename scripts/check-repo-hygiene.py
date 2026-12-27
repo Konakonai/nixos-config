@@ -21,6 +21,8 @@ ALLOWED_COMMENT_PREFIXES = (
 ALLOWED_MODULE_DOMAINS = {"core", "services", "desktop", "user"}
 
 REVIEWED_ACTIVATIONS = {
+    "configureDolphinKde",
+    "configureOkular",
     "flatpak-managed-install",
     "refreshKServiceCache",
     "refreshSteamFontCache",

@@ -1,7 +1,15 @@
-{ inputs, pkgs, ... }:
+{
+  config,
+  inputs,
+  lib,
+  pkgs,
+  ...
+}:
 
 let
   spicePkgs = inputs.spicetify-nix.legacyPackages.${pkgs.stdenv.hostPlatform.system};
+  kwriteconfig = "${pkgs.kdePackages.kconfig}/bin/kwriteconfig6";
+  okularPartRc = "${config.xdg.configHome}/okularpartrc";
 
   python = pkgs.python3.withPackages (
     pythonPackages: with pythonPackages; [
@@ -98,7 +106,6 @@ in
     lilya.localsend-no-csd
     loupe
     mcomix
-    nemo-with-extensions
     obsidian
     pavucontrol
     qgis
@@ -117,16 +124,14 @@ in
     "mpv/scripts/autoload.lua".source = "${pkgs.mpvScripts.autoload}/share/mpv/scripts/autoload.lua";
   };
 
-  programs.okular = {
-    enable = true;
-    package = null;
-    general = {
-      viewMode = "Facing";
-      zoomMode = "fitPage";
-      mouseMode = "TextSelect";
-    };
-  };
-  programs.plasma.configFile.okularpartrc.PageView.TrimMargins = true;
+  home.activation.configureOkular = lib.hm.dag.entryAfter [ "writeBoundary" ] ''
+    mkdir -p ${lib.escapeShellArg config.xdg.configHome}
+
+    ${kwriteconfig} --file ${lib.escapeShellArg okularPartRc} --group PageView --key ViewMode Facing
+    ${kwriteconfig} --file ${lib.escapeShellArg okularPartRc} --group PageView --key MouseMode TextSelect
+    ${kwriteconfig} --file ${lib.escapeShellArg okularPartRc} --group PageView --key TrimMargins --type bool true
+    ${kwriteconfig} --file ${lib.escapeShellArg okularPartRc} --group Zoom --key ZoomMode 2
+  '';
 
   programs.spicetify = {
     enable = true;

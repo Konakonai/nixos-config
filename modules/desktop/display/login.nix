@@ -65,14 +65,6 @@ let
       mkdir -p "$out/share/wayland-sessions"
       ln -s ${desktopFile} "$out/share/wayland-sessions/niri.desktop"
     '';
-
-  plasmaWaylandSession =
-    pkgs.runCommand "plasma-wayland-session" { passthru.providedSessions = [ "plasma" ]; }
-      ''
-        mkdir -p "$out/share/wayland-sessions"
-        ln -s ${pkgs.kdePackages.plasma-workspace.sessions}/share/wayland-sessions/plasma.desktop \
-          "$out/share/wayland-sessions/plasma.desktop"
-      '';
 in
 {
   programs.niri = {
@@ -81,8 +73,6 @@ in
   };
 
   systemd.user.services.niri-flake-polkit.enable = false;
-
-  services.desktopManager.plasma6.enable = true;
 
   environment.systemPackages = [ niriGpuProbe ];
 
@@ -96,14 +86,10 @@ in
 
   services.greetd.enable = false;
 
-  security.pam.services.login.kwallet.enable = lib.mkForce false;
-  security.pam.services.kde.kwallet.enable = lib.mkForce false;
-
   services.displayManager = {
     defaultSession = "niri";
     sessionPackages = lib.mkForce [
       niriLoginSession
-      plasmaWaylandSession
     ];
 
     sddm = {

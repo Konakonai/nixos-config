@@ -65,21 +65,6 @@ in
       noDisplay = true;
     };
 
-    nemo = {
-      name = "Files";
-      genericName = "File Manager";
-      exec = "${pkgs.nemo-with-extensions}/bin/nemo %U";
-      icon = "system-file-manager";
-      terminal = false;
-      categories = [
-        "Utility"
-        "FileTools"
-        "System"
-        "FileManager"
-      ];
-      mimeType = [ "inode/directory" ];
-    };
-
     "org.gnome.Loupe" = {
       name = "Image Viewer";
       genericName = "Image Viewer";
@@ -131,7 +116,7 @@ in
       "application/x-extension-xhtml" = "zen-beta.desktop";
       "application/x-extension-xht" = "zen-beta.desktop";
       "application/pdf" = pdfViewer;
-      "inode/directory" = "nemo.desktop";
+      "inode/directory" = "org.kde.dolphin.desktop";
       "x-scheme-handler/opds" = ebookReader;
 
       "image/apng" = imageViewer;

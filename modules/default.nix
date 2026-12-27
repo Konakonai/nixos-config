@@ -32,7 +32,6 @@
   home-manager.users.${hostProfile.user.userName}.imports = [
     ./desktop/niri
     ./desktop/noctalia.nix
-    ./desktop/plasma.nix
     ./desktop/theme.nix
     ./desktop/mime.nix
 
