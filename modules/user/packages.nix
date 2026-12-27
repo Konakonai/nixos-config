@@ -89,7 +89,6 @@ in
     calibre
     file-roller
     foliate
-    foot
     gimp
     gnome-font-viewer
     hyprpicker

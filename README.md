@@ -177,7 +177,7 @@ Not tracked in Git: `~/.config/age/mihomo.txt` (age identity and root of trust f
 <details>
 <summary><b>Background Computer Use (<code>claude-cu-desk</code> &amp; <code>sway-sandbox</code>)</b></summary>
 
-- **Claude Desktop background display**: `claude-cu-desk` starts a headless Sway (`WLR_RENDERER=pixman`, never wakes the dGPU) under the user's `$XDG_RUNTIME_DIR` (normally `wayland-2`). Pick it under *Settings → Extra → Computer Use*. When enabled while stopped, Computer Use refuses rather than falling back to the main desktop. Stop with `claude-cu-desk stop`; launch apps onto it with `claude-cu-run <cmd>` (use `foot` for terminals—`kitty` does not receive input there).
+- **Claude Desktop background display**: `claude-cu-desk` starts a headless Sway (`WLR_RENDERER=pixman`, never wakes the dGPU) under the user's `$XDG_RUNTIME_DIR` (normally `wayland-2`). Pick it under *Settings → Extra → Computer Use*. When enabled while stopped, Computer Use refuses rather than falling back to the main desktop. Stop with `claude-cu-desk stop`; launch apps onto it with `claude-cu-run <cmd>`.
 - **Isolated agent sandbox**: `sway-sandbox` (`scripts/sway-sandbox.sh`) spins up a fully isolated headless Sway paired with `wlroots-bridge` (`start`, `run`, `run-bg`, `opencli-browser`, `bridge`, `stop`) for stateless Wayland-native screenshots, input, and headless `brave-origin` without touching the host Niri focus.
 
 </details>
