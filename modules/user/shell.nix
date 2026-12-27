@@ -1,4 +1,10 @@
-{ lilyaTheme, pkgs, ... }:
+{
+  config,
+  lib,
+  lilyaTheme,
+  pkgs,
+  ...
+}:
 
 let
   inherit (lilyaTheme) palette;
@@ -13,16 +19,55 @@ let
       ''
         resvg -w 640 ${logoSvg} $out
       '';
+
+  starshipFishInit = pkgs.runCommand "starship-init.fish" { } ''
+    ${lib.getExe config.programs.starship.package} init fish --print-full-init > $out
+  '';
+
+  direnvFishInit = pkgs.runCommand "direnv-hook.fish" { } ''
+    ${lib.getExe config.programs.direnv.package} hook fish > $out
+  '';
+
+  zoxideFishInit = pkgs.runCommand "zoxide-init.fish" { } ''
+    ${lib.getExe config.programs.zoxide.package} init fish > $out
+  '';
 in
 {
+  home.sessionPath = [
+    "$HOME/.npm-global/bin"
+  ];
+
+  home.sessionVariables = {
+    MANPAGER = "sh -c 'col -bx | bat -l man -p'";
+    MANROFFOPT = "-c";
+  };
+
   programs.fish = {
     enable = true;
+    preferAbbrs = true;
 
-    shellAliases = {
-      ll = "ls -alh";
-      la = "ls -A";
+    shellAbbrs = {
       gs = "git status";
     };
+
+    functions.eza = {
+      wraps = "eza";
+      body = "command eza --icons=auto --git --group-directories-first $argv";
+    };
+
+    interactiveShellInit = lib.mkMerge [
+      ''
+        if test "$TERM" != "dumb" -a "$TERM" != "linux"
+          source ${starshipFishInit}
+        end
+        source ${zoxideFishInit}
+      ''
+      (lib.mkAfter ''
+        if not functions -q __direnv_export_eval
+          source ${direnvFishInit}
+        end
+      '')
+    ];
   };
 
   programs.man.generateCaches = false;
@@ -31,19 +76,48 @@ in
     enable = true;
 
     shellAliases = {
-      ll = "ls -alh";
-      la = "ls -A";
+      eza = "eza --icons=auto --git --group-directories-first";
       gs = "git status";
     };
   };
 
+  programs.bat.enable = true;
+
+  programs.eza = {
+    enable = true;
+    enableBashIntegration = true;
+    enableFishIntegration = true;
+  };
+
+  programs.fzf = {
+    enable = true;
+    enableBashIntegration = true;
+    enableFishIntegration = true;
+    defaultCommand = "fd --type f --hidden --exclude .git";
+    defaultOptions = [
+      "--height=40%"
+      "--layout=reverse"
+      "--border"
+    ];
+    fileWidget.command = "fd --type f --hidden --exclude .git";
+    changeDirWidget.command = "fd --type d --hidden --exclude .git";
+  };
+
+  programs.zoxide = {
+    enable = true;
+    enableBashIntegration = true;
+    enableFishIntegration = false;
+  };
+
   programs.direnv = {
     enable = true;
+    enableFishIntegration = false;
     nix-direnv.enable = true;
   };
 
   programs.git = {
     enable = true;
+    lfs.enable = true;
 
     settings = {
       init.defaultBranch = "main";
@@ -57,8 +131,18 @@ in
     };
   };
 
+  programs.delta = {
+    enable = true;
+    enableGitIntegration = true;
+    options = {
+      navigate = true;
+      line-numbers = true;
+    };
+  };
+
   programs.starship = {
     enable = true;
+    enableFishIntegration = false;
 
     settings = {
       format = "$nix_shell$directory$git_branch$git_status$cmd_duration$line_break$character";

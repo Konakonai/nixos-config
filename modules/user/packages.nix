@@ -6,6 +6,7 @@ let
   python = pkgs.python3.withPackages (
     pythonPackages: with pythonPackages; [
       beautifulsoup4
+      ddgs
       ipython
       jupyterlab
       lxml
@@ -27,15 +28,16 @@ in
   programs.gh.enable = true;
 
   home.packages = with pkgs; [
+    age
     aria2
     zip
     sshfs
-    python3Packages.ddgs
     nh
     nvd
+    nix-output-monitor
+    nix-tree
     lilya.nix-update
     trash-cli
-    udisks
     ripdrag
     unrar
     _7zz
@@ -43,8 +45,21 @@ in
     file
     bc
     dig
+    duf
+    dust
+    hyperfine
+    lazygit
+    lm_sensors
+    lsof
+    mtr
+    nvme-cli
     openssl
+    playerctl
+    restic
+    smartmontools
     sqlite
+    tealdeer
+    yq-go
     poppler-utils
     ffmpeg-full
     typst
@@ -57,8 +72,14 @@ in
     go
     nodejs
     python
+    uv
+    ruff
+    shellcheck
+    shfmt
+    statix
+    deadnix
+    nixfmt
     lua
-    git-lfs
     android-tools
     google-cloud-sdk
 
