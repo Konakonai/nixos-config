@@ -239,6 +239,27 @@ in
       "@DEFAULT_AUDIO_SINK@"
       "toggle"
     ];
+    "XF86AudioPlay" = {
+      allow-when-locked = true;
+      action.spawn = [
+        "playerctl"
+        "play-pause"
+      ];
+    };
+    "XF86AudioNext" = {
+      allow-when-locked = true;
+      action.spawn = [
+        "playerctl"
+        "next"
+      ];
+    };
+    "XF86AudioPrev" = {
+      allow-when-locked = true;
+      action.spawn = [
+        "playerctl"
+        "previous"
+      ];
+    };
 
     "XF86MonBrightnessUp".action.spawn = [
       "brightnessctl"

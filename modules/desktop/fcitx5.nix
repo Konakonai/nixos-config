@@ -148,8 +148,8 @@ in
     };
   };
 
-  environment.variables.QT_PLUGIN_PATH = lib.mkBefore [
-    "${fcitx5Package}/${pkgs.qt6.qtbase.qtPluginPrefix}"
+  environment.variables.QT_PLUGIN_PATH = lib.mkAfter [
+    "${fcitx5Package}/${pkgs.qt5.qtbase.qtPluginPrefix}"
   ];
 
   home-manager.users.${hostProfile.user.userName} = {

@@ -105,6 +105,100 @@ let
     </fontconfig>
   '';
 
+  cjkLocaleRules = [
+    {
+      lang = "zh-tw";
+      family = "sans-serif";
+      prefer = [
+        lilyaTheme.fonts.sans
+        "Noto Sans CJK TC"
+      ];
+    }
+    {
+      lang = "zh-hk";
+      family = "sans-serif";
+      prefer = [
+        lilyaTheme.fonts.sans
+        "Noto Sans CJK TC"
+      ];
+    }
+    {
+      lang = "ja";
+      family = "sans-serif";
+      prefer = [
+        lilyaTheme.fonts.sans
+        "Noto Sans CJK JP"
+      ];
+    }
+    {
+      lang = "zh-tw";
+      family = "serif";
+      prefer = [
+        lilyaTheme.fonts.serif
+        "Noto Serif CJK TC"
+      ];
+    }
+    {
+      lang = "zh-hk";
+      family = "serif";
+      prefer = [
+        lilyaTheme.fonts.serif
+        "Noto Serif CJK TC"
+      ];
+    }
+    {
+      lang = "ja";
+      family = "serif";
+      prefer = [
+        lilyaTheme.fonts.serif
+        "Noto Serif CJK JP"
+      ];
+    }
+    {
+      lang = "zh-tw";
+      family = "monospace";
+      prefer = [
+        lilyaTheme.fonts.mono
+        "Maple Mono Normal NF"
+        "Noto Sans Mono CJK TC"
+      ];
+    }
+    {
+      lang = "zh-hk";
+      family = "monospace";
+      prefer = [
+        lilyaTheme.fonts.mono
+        "Maple Mono Normal NF"
+        "Noto Sans Mono CJK TC"
+      ];
+    }
+    {
+      lang = "ja";
+      family = "monospace";
+      prefer = [
+        lilyaTheme.fonts.mono
+        "Maple Mono Normal NF"
+        "Noto Sans Mono CJK JP"
+      ];
+    }
+  ];
+
+  cjkLocaleFontConfigXml = ''
+    <?xml version="1.0"?>
+    <!DOCTYPE fontconfig SYSTEM "urn:fontconfig:fonts.dtd">
+    <fontconfig>
+    ${
+      lib.concatMapStrings (rule: ''
+          <match target="pattern">
+            <test name="lang" compare="contains"><string>${rule.lang}</string></test>
+            <test name="family"><string>${rule.family}</string></test>
+            <edit name="family" mode="prepend" binding="same">
+        ${lib.concatMapStrings (font: "      <string>${font}</string>\n") rule.prefer}    </edit>
+          </match>
+      '') cjkLocaleRules
+    }</fontconfig>
+  '';
+
   steamFontConfigStamp = builtins.hashString "sha256" ''
     ${steamFontConfigXml}
     ${fontConfigXml}
@@ -151,26 +245,29 @@ in
       vista-fonts-chs
     ];
 
-    fontconfig.defaultFonts = {
-      monospace = [
-        lilyaTheme.fonts.mono
-        "Maple Mono Normal NF"
-        "Noto Sans Mono CJK SC"
-      ];
+    fontconfig = {
+      localConf = cjkLocaleFontConfigXml;
+      defaultFonts = {
+        monospace = [
+          lilyaTheme.fonts.mono
+          "Maple Mono Normal NF"
+          "Noto Sans Mono CJK SC"
+        ];
 
-      sansSerif = [
-        lilyaTheme.fonts.sans
-        lilyaTheme.fonts.cjkSans
-      ];
+        sansSerif = [
+          lilyaTheme.fonts.sans
+          lilyaTheme.fonts.cjkSans
+        ];
 
-      serif = [
-        lilyaTheme.fonts.serif
-        lilyaTheme.fonts.cjkSerif
-      ];
+        serif = [
+          lilyaTheme.fonts.serif
+          lilyaTheme.fonts.cjkSerif
+        ];
 
-      emoji = [
-        "Noto Color Emoji"
-      ];
+        emoji = [
+          "Noto Color Emoji"
+        ];
+      };
     };
   };
 

@@ -33,6 +33,8 @@ let
     set -euo pipefail
 
     xset="${pkgs.xset}/bin/xset"
+    xrdb="${pkgs.xrdb}/bin/xrdb"
+    xresources="${config.home.homeDirectory}/.Xresources"
     font_dirs=(/run/current-system/sw/share/X11/fonts "${pkgs.unifont}/share/fonts")
 
     for _ in {1..50}; do
@@ -42,6 +44,9 @@ let
           "$xset" +fp "$font_dir" >/dev/null 2>&1 || true
         done
         "$xset" fp rehash >/dev/null 2>&1 || true
+        if [ -r "$xresources" ]; then
+          "$xrdb" -merge "$xresources" >/dev/null 2>&1 || true
+        fi
         exit 0
       fi
 
@@ -92,13 +97,6 @@ in
     spawn-at-startup = [
       { command = [ "noctalia" ]; }
       { command = [ "${xwaylandCoreFonts}" ]; }
-      {
-        command = [
-          "xrdb"
-          "-merge"
-          "${config.home.homeDirectory}/.Xresources"
-        ];
-      }
     ];
 
     hotkey-overlay.skip-at-startup = true;
@@ -110,22 +108,22 @@ in
 
     environment = {
       GSK_RENDERER = "gl";
-      GTK_USE_PORTAL = "1";
-      NIXOS_OZONE_WL = "1";
       QT_QPA_PLATFORMTHEME = "qt6ct";
       QT_WAYLAND_DECORATION = "adwaita";
-      ELECTRON_OZONE_PLATFORM_HINT = "wayland";
       KITTY_CONF_NIRI_DECORATIONS = "hide_window_decorations yes";
       KITTY_CONF_NIRI_WINDOW_SIZE = "remember_window_size no";
       XCURSOR_THEME = lilyaTheme.cursorThemeName;
       XCURSOR_SIZE = builtins.toString lilyaTheme.cursorSize;
-      XCURSOR_PATH = "${pkgs.catppuccin-cursors.frappeLavender}/share/icons:${pkgs.adwaita-icon-theme}/share/icons";
     };
 
     input = {
-      keyboard.xkb = {
-        layout = "us";
-        options = "caps:super";
+      keyboard = {
+        xkb = {
+          layout = "us";
+          options = "caps:super";
+        };
+        repeat-delay = 250;
+        repeat-rate = 40;
       };
 
       touchpad = {
@@ -156,8 +154,6 @@ in
       focus-ring = {
         enable = true;
         width = 2;
-        active.color = lilyaTheme.palette.lavender;
-        inactive.color = lilyaTheme.palette.crust;
       };
 
       border.enable = false;

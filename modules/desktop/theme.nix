@@ -53,7 +53,6 @@ in
   home.sessionVariables = {
     GTK_USE_PORTAL = "1";
     GTK2_RC_FILES = "${config.home.homeDirectory}/.gtkrc-2.0";
-    ELECTRON_OZONE_PLATFORM_HINT = "wayland";
     XCURSOR_PATH = "${pkgs.catppuccin-cursors.frappeLavender}/share/icons:${pkgs.adwaita-icon-theme}/share/icons";
   };
 
@@ -77,10 +76,10 @@ in
     "Xft.dpi" = 144;
     "Xft.autohint" = 0;
     "Xft.lcdfilter" = "lcddefault";
-    "Xft.hintstyle" = "hintfull";
+    "Xft.hintstyle" = "hintslight";
     "Xft.hinting" = 1;
     "Xft.antialias" = 1;
-    "Xft.rgba" = "rgb";
+    "Xft.rgba" = "none";
   };
 
   xdg.dataFile."icons/gnome/index.theme".text = ''

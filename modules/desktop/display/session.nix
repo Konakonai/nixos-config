@@ -52,14 +52,12 @@
   services.gvfs.enable = true;
   services.udisks2.enable = true;
   services.flatpak.enable = true;
-  services.samba-wsdd.enable = true;
   services.gnome.at-spi2-core.enable = true;
   programs.dconf.enable = true;
 
   environment.systemPackages = with pkgs; [
     gsettings-desktop-schemas
     glib
-    wsdd
     xwayland-satellite
     brightnessctl
     adwaita-icon-theme

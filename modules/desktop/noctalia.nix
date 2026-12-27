@@ -38,9 +38,7 @@ let
     theme.templates.enable_community_templates = true;
     theme.templates.community_ids = [
       "zen-browser"
-      "discord"
       "steam"
-      "telegram"
       "yazi"
     ];
 
@@ -137,7 +135,7 @@ let
     };
 
     plugins = {
-      auto_update = "all";
+      auto_update = "official";
       enabled = [ "mdj2812/mihomo-control" ];
     };
 
