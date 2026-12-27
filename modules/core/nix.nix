@@ -91,14 +91,18 @@ in
     !include ${config.age.secrets.nix-github-access-token-conf.path}
   '';
 
-  nix.gc = {
-    automatic = true;
-    dates = "weekly";
-    options = "--delete-older-than 14d";
+  programs.nh = {
+    enable = true;
+    flake = hostProfile.user.nixosConfigPath;
+    clean = {
+      enable = true;
+      dates = "daily";
+      extraArgs = "--keep 7 --keep-since 7d";
+    };
   };
 
   nix.optimise.automatic = true;
-  systemd.services.nix-gc.unitConfig.ConditionACPower = true;
+  systemd.services.nh-clean.unitConfig.ConditionACPower = true;
   systemd.services.nix-optimise.unitConfig.ConditionACPower = true;
   nixpkgs.config.allowUnfree = true;
 }

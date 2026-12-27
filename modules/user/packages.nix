@@ -40,7 +40,6 @@ in
     aria2
     zip
     sshfs
-    nh
     nvd
     nix-output-monitor
     nix-tree
