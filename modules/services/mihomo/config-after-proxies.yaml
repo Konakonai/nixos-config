@@ -186,9 +186,9 @@ dns:
   enhanced-mode: fake-ip
   fake-ip-range: 198.18.0.1/16
   fake-ip-filter:
-  - '*.lan'
-  - '*.local'
-  - '*.ts.net'
+  - +.lan
+  - +.local
+  - +.ts.net
   - +.cumt.edu.cn
   - router.miwifi.com
   - miwifi.com
@@ -200,7 +200,7 @@ dns:
   - ntp.*.com
   - '*.ntp.org.cn'
   fake-ip-filter-mode: blacklist
-  fake-ip-ttl: 1
+  fake-ip-ttl: 30
   default-nameserver:
   - 223.5.5.5
   - 114.114.114.114
@@ -208,6 +208,8 @@ dns:
     "geosite:private":
       - system://
       - 223.5.5.5
+    "+.ts.net":
+      - 100.100.100.100
     "+.cumt.edu.cn":
       - system://
     "geosite:cn":

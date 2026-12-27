@@ -119,8 +119,6 @@ in
 
   powerManagement.powertop.enable = false;
 
-  networking.networkmanager.wifi.powersave = true;
-
   boot.extraModprobeConfig = ''
     options iwlwifi power_save=1
     options snd_hda_intel power_save=1 power_save_controller=Y
@@ -129,6 +127,10 @@ in
   boot.kernel.sysctl = {
     "kernel.nmi_watchdog" = 0;
     "vm.dirty_writeback_centisecs" = 1500;
+    "vm.page-cluster" = 0;
+    "vm.swappiness" = 100;
+    "vm.dirty_background_bytes" = 268435456;
+    "vm.dirty_bytes" = 1073741824;
   };
 
   environment.systemPackages = [ thermalProfile ];

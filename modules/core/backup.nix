@@ -22,6 +22,7 @@ let
       (dirOf hostProfile.secrets.identityFile)
       "${home}/.ssh"
       "${home}/.gnupg"
+      "${home}/.local/share/keyrings"
       noctaliaDir
       openlistDir
       "${home}/.config/rclone"
@@ -31,6 +32,7 @@ let
     exclude = [
       "${noctaliaDir}/clipboard"
       "${noctaliaDir}/plugin-cache"
+      "${noctaliaDir}/plugins"
       "${noctaliaDir}/screen_recorder"
       "${openlistDir}/log"
       "${openlistDir}/temp"
@@ -68,9 +70,12 @@ in
     };
 
     gdrive = common // {
-      backupPrepareCommand = unlockStale [ ];
+      backupPrepareCommand = ''
+        ${pkgs.coreutils}/bin/install -m 0600 ${lib.escapeShellArg "${home}/.config/rclone/rclone.conf"} /run/restic-backups-gdrive/rclone.conf
+        ${unlockStale [ ]}
+      '';
       repository = "rclone:gdrive:restic/thinkbook";
-      rcloneConfigFile = "${home}/.config/rclone/rclone.conf";
+      rcloneConfigFile = "/run/restic-backups-gdrive/rclone.conf";
     };
   };
 
@@ -90,8 +95,9 @@ in
     in
     {
       restic-backups-seoul = serviceOverrides;
-      restic-backups-gdrive = serviceOverrides // {
+      restic-backups-gdrive = lib.recursiveUpdate serviceOverrides {
         path = [ pkgs.rclone ];
+        serviceConfig.RuntimeDirectoryMode = "0700";
       };
     };
 }

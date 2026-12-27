@@ -2,7 +2,10 @@
 
 {
   networking.hostName = "nixos";
-  networking.networkmanager.enable = true;
+  networking.networkmanager = {
+    enable = true;
+    wifi.powersave = false;
+  };
 
   services.udev.packages = [
     (pkgs.writeTextDir "lib/udev/rules.d/68-lte-modem.rules" ''
@@ -24,7 +27,26 @@
       "brave/policies/managed/webrtc.json".text = webrtcPolicy;
     };
 
-  boot.kernel.sysctl."net.ipv4.conf.mihomo.forwarding" = 1;
+  boot.kernelModules = [ "tcp_bbr" ];
+
+  boot.kernel.sysctl = {
+    "net.ipv4.conf.mihomo.forwarding" = 1;
+    "net.core.default_qdisc" = "fq";
+    "net.ipv4.tcp_congestion_control" = "bbr";
+    "net.core.rmem_max" = 16777216;
+    "net.core.wmem_max" = 16777216;
+    "net.ipv4.tcp_mtu_probing" = 1;
+    "net.ipv4.tcp_slow_start_after_idle" = 0;
+    "net.ipv4.conf.all.accept_redirects" = 0;
+    "net.ipv4.conf.default.accept_redirects" = 0;
+    "net.ipv4.conf.all.send_redirects" = 0;
+    "net.ipv4.conf.default.send_redirects" = 0;
+    "net.ipv6.conf.all.accept_redirects" = 0;
+    "net.ipv6.conf.default.accept_redirects" = 0;
+    "fs.suid_dumpable" = 0;
+    "kernel.kexec_load_disabled" = 1;
+    "kernel.kptr_restrict" = 2;
+  };
 
   networking.firewall = {
     enable = true;
@@ -38,7 +60,6 @@
         53
         5244
         7890
-        8080
         8096
         53317
       ];

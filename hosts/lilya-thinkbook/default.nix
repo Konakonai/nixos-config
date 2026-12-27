@@ -85,6 +85,7 @@ in
 
   kernel.blacklistedModules = [
     "lenovo_wmi_gamezone"
+    "xe"
   ];
 
   services = {

@@ -59,20 +59,27 @@ in
     serviceConfig = {
       Type = "simple";
       ExecStartPre = [
-        (pkgs.writeShellScript "openlist-wait-dns" ''
-          for _ in $(${pkgs.coreutils}/bin/seq 60); do
-            ${pkgs.getent}/bin/getent hosts drive.quark.cn >/dev/null && exit 0
-            ${pkgs.coreutils}/bin/sleep 1
-          done
-          echo "DNS still not ready after 60 s, starting OpenList anyway" >&2
-        '')
         (pkgs.writeShellScript "openlist-db-wal" ''
           [ -f ${dbFile} ] || exit 0
           ${pkgs.sqlite}/bin/sqlite3 ${dbFile} 'PRAGMA journal_mode=WAL;' >/dev/null
         '')
       ];
-      ExecStart = "${pkgs.openlist}/bin/OpenList server --data ${hostProfile.services.openlistDataDir}";
+      ExecStart = pkgs.writeShellScript "openlist-start" ''
+        ready=0
+        for _ in $(${pkgs.coreutils}/bin/seq 60); do
+          if ${pkgs.getent}/bin/getent hosts drive.quark.cn >/dev/null 2>&1; then
+            ready=1
+            break
+          fi
+          ${pkgs.coreutils}/bin/sleep 1
+        done
+        if [ "$ready" -eq 0 ]; then
+          echo "DNS still not ready after 60 s, starting OpenList anyway" >&2
+        fi
+        exec ${pkgs.openlist}/bin/OpenList server --data ${lib.escapeShellArg hostProfile.services.openlistDataDir}
+      '';
       Restart = "always";
+      RestartSec = "5s";
       User = hostProfile.user.userName;
       Group = hostProfile.user.group;
 
@@ -122,7 +129,7 @@ in
           "PATH=/run/wrappers/bin:${pkgs.fuse3}/bin:${pkgs.coreutils}/bin"
         ];
         ExecStartPre = "${pkgs.coreutils}/bin/mkdir -p %h/Mounts/OpenList %h/.cache/rclone/openlist";
-        ExecStart = "${pkgs.rclone}/bin/rclone mount openlist: %h/Mounts/OpenList --config %h/.config/rclone/rclone.conf --cache-dir %h/.cache/rclone/openlist --vfs-cache-mode full --vfs-cache-max-size 8G --vfs-cache-max-age 24h --vfs-cache-poll-interval 1m --dir-cache-time 30s --poll-interval 0 --umask 022 --log-level INFO";
+        ExecStart = "${pkgs.rclone}/bin/rclone mount openlist: %h/Mounts/OpenList --config %h/.config/rclone/rclone.conf --cache-dir %h/.cache/rclone/openlist --vfs-cache-mode full --vfs-cache-max-size 8G --vfs-cache-max-age 24h --vfs-cache-poll-interval 1m --dir-cache-time 30s --poll-interval 0 --umask 022 --log-level NOTICE";
         ExecStop = "-/run/wrappers/bin/fusermount3 -uz %h/Mounts/OpenList";
         Restart = "on-failure";
         RestartSec = "10s";
@@ -145,7 +152,7 @@ in
           "PATH=/run/wrappers/bin:${pkgs.fuse3}/bin:${pkgs.coreutils}/bin"
         ];
         ExecStartPre = "${pkgs.coreutils}/bin/mkdir -p %h/Mounts/.GoogleDrive %h/.cache/rclone/gdrive";
-        ExecStart = "${pkgs.rclone}/bin/rclone mount gdrive-mount: %h/Mounts/.GoogleDrive --config %h/.config/rclone/rclone.conf --cache-dir %h/.cache/rclone/gdrive --vfs-cache-mode full --vfs-cache-max-size 10G --vfs-cache-max-age 24h --dir-cache-time 1000h --poll-interval 1m --exclude /restic/** --umask 022 --log-level INFO";
+        ExecStart = "${pkgs.rclone}/bin/rclone mount gdrive-mount: %h/Mounts/.GoogleDrive --config %h/.config/rclone/rclone.conf --cache-dir %h/.cache/rclone/gdrive --vfs-cache-mode full --vfs-cache-max-size 10G --vfs-cache-max-age 24h --dir-cache-time 1000h --poll-interval 1m --exclude /restic/** --umask 022 --log-level NOTICE";
         ExecStop = "-/run/wrappers/bin/fusermount3 -u %h/Mounts/.GoogleDrive";
         Restart = "on-failure";
         RestartSec = "10s";

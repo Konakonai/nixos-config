@@ -99,6 +99,7 @@ in
 
   virtualisation.libvirtd = {
     enable = true;
+    onBoot = "ignore";
     qemu = {
       package = pkgs.qemu_kvm;
       runAsRoot = false;
@@ -123,9 +124,12 @@ in
     pkgs.virt-viewer
   ];
 
+  systemd.services.libvirtd.wantedBy = lib.mkForce [ ];
+
   systemd.services.external-windows-libvirt-domain = {
     description = "Define the external Windows 11 libvirt domain";
-    wantedBy = [ "multi-user.target" ];
+    wantedBy = [ "libvirtd.service" ];
+    partOf = [ "libvirtd.service" ];
     requires = [
       "external-windows-device-permissions.service"
       "libvirtd.service"

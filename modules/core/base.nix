@@ -58,9 +58,29 @@ in
     priority = 100;
   };
 
-  fileSystems."/".options = lib.mkAfter [ "noatime" ];
-  fileSystems."/home".options = lib.mkAfter [ "noatime" ];
-  fileSystems."/nix".options = lib.mkAfter [ "noatime" ];
+  boot.tmp.cleanOnBoot = true;
+
+  services.journald.settings.Journal = {
+    SystemMaxUse = "500M";
+    MaxRetentionSec = "14day";
+  };
+
+  systemd.coredump.settings.Coredump = {
+    MaxUse = "200M";
+  };
+
+  fileSystems."/".options = lib.mkAfter [
+    "noatime"
+    "compress=zstd:1"
+  ];
+  fileSystems."/home".options = lib.mkAfter [
+    "noatime"
+    "compress=zstd:1"
+  ];
+  fileSystems."/nix".options = lib.mkAfter [
+    "noatime"
+    "compress=zstd:1"
+  ];
 
   services.pulseaudio.enable = false;
   security.rtkit.enable = true;
@@ -110,7 +130,10 @@ in
 
   services.printing.enable = true;
 
-  programs.fish.enable = true;
+  programs.fish = {
+    enable = true;
+    useBabelfish = true;
+  };
   documentation = {
     nixos.enable = false;
     doc.enable = false;
