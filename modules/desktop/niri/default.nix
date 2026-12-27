@@ -284,6 +284,38 @@ in
         default-column-width.fixed = 760;
         default-window-height.fixed = 540;
       }
+      {
+        matches = [
+          { app-id = "^steam_app_"; }
+          { app-id = "^gamescope$"; }
+          { app-id = "^Minecraft"; }
+        ];
+        open-fullscreen = true;
+        variable-refresh-rate = true;
+        geometry-corner-radius = 0.0;
+        clip-to-geometry = false;
+        focus-ring.enable = false;
+        shadow.enable = false;
+      }
+      {
+        matches = [
+          { app-id = "^(info\\.cemu\\.Cemu|Cemu)$"; }
+          { app-id = "^(org\\.DolphinEmu\\.dolphin-emu|dolphin-emu)$"; }
+          { app-id = "^(dev\\.eden_emu\\.eden|eden)$"; }
+        ];
+        variable-refresh-rate = true;
+        geometry-corner-radius = 0.0;
+        clip-to-geometry = false;
+      }
+      {
+        matches = [
+          {
+            app-id = "^steam$";
+            title = "^(Friends List|好友列表|Steam Settings|Steam 设置|Special Offers|优惠)$";
+          }
+        ];
+        open-floating = true;
+      }
     ];
 
     animations.enable = true;
@@ -293,7 +325,9 @@ in
       "*" = {
         inherit (internalDisplay) scale;
       };
-      ${outputName internalDisplay} = outputOn internalDisplay false;
+      ${outputName internalDisplay} = (outputOn internalDisplay false) // {
+        variable-refresh-rate = "on-demand";
+      };
       ${outputName externalDisplay} = outputOn externalDisplay true;
     };
 

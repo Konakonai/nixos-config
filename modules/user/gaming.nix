@@ -91,6 +91,147 @@ in
           exec python3 ${../../scripts/steam-follow.py} "$@"
         '';
       };
+
+      gameRun = pkgs.writeShellApplication {
+        name = "game-run";
+        runtimeInputs = [
+          pkgs.gamemode
+          pkgs.jq
+          config.programs.niri.package
+          steamFollow
+        ];
+        text = ''
+          usage() {
+            cat <<'EOF'
+          Usage: game-run [--scope] [--res WxH] [--hud] [--igpu] [--] <command...>
+
+          Options:
+            --scope      Run inside gamescope (fixes fractional scaling blur and cursor offset)
+            --res WxH    Inner game resolution when using --scope (e.g. 2560x1440 or 1920x1080)
+            --hud        Enable MangoHud (toggle with Right Shift + F12)
+            --igpu       Keep Intel iGPU instead of offloading to NVIDIA RTX 4060
+            -h, --help   Show this help
+          EOF
+          }
+
+          use_scope=0
+          use_hud=0
+          use_dgpu=1
+          inner_res=""
+
+          while [ "$#" -gt 0 ]; do
+            case "$1" in
+              --scope)
+                use_scope=1
+                shift
+                ;;
+              --hud)
+                use_hud=1
+                shift
+                ;;
+              --igpu)
+                use_dgpu=0
+                shift
+                ;;
+              --res)
+                if [ "$#" -lt 2 ]; then
+                  echo "game-run: --res requires WxH" >&2
+                  exit 2
+                fi
+                inner_res="$2"
+                shift 2
+                ;;
+              -h|--help)
+                usage
+                exit 0
+                ;;
+              --)
+                shift
+                break
+                ;;
+              -*)
+                echo "game-run: unknown option: $1" >&2
+                usage >&2
+                exit 2
+                ;;
+              *)
+                break
+                ;;
+            esac
+          done
+
+          if [ "$#" -eq 0 ]; then
+            usage >&2
+            exit 2
+          fi
+
+          if [ "$use_dgpu" -eq 1 ]; then
+            export __NV_PRIME_RENDER_OFFLOAD=1
+            export __NV_PRIME_RENDER_OFFLOAD_PROVIDER=NVIDIA-G0
+            export __GLX_VENDOR_LIBRARY_NAME=nvidia
+            export __VK_LAYER_NV_optimus=NVIDIA_only
+            export PROTON_ENABLE_NVAPI=1
+          fi
+
+          cmd=("$@")
+          if command -v gamemoderun >/dev/null 2>&1; then
+            cmd=(gamemoderun "''${cmd[@]}")
+          fi
+
+          if [ "$use_scope" -eq 1 ]; then
+            out_w=2560
+            out_h=1440
+            out_hz=60
+            if [ -n "''${NIRI_SOCKET:-}" ]; then
+              if mode_line="$(niri msg --json focused-output 2>/dev/null | jq -r '
+                .modes[.current_mode] // empty
+                | "\(.width) \(.height) \(((.refresh_rate // 60000) + 500) / 1000 | floor)"
+              ' 2>/dev/null)" && [ -n "$mode_line" ]; then
+                read -r out_w out_h out_hz <<< "$mode_line"
+              fi
+            fi
+
+            game_w="$out_w"
+            game_h="$out_h"
+            if [ -n "$inner_res" ]; then
+              if [[ "$inner_res" =~ ^([0-9]+)x([0-9]+)$ ]]; then
+                game_w="''${BASH_REMATCH[1]}"
+                game_h="''${BASH_REMATCH[2]}"
+              else
+                echo "game-run: invalid --res '$inner_res' (expected WxH, e.g. 2560x1440)" >&2
+                exit 2
+              fi
+            fi
+
+            gamescope_bin="gamescope"
+            if [ -x /run/wrappers/bin/gamescope ]; then
+              gamescope_bin="/run/wrappers/bin/gamescope"
+            fi
+
+            scope_args=(
+              -W "$out_w"
+              -H "$out_h"
+              -w "$game_w"
+              -h "$game_h"
+              -r "$out_hz"
+              -f
+              --force-grab-cursor
+            )
+            if [ "$use_hud" -eq 1 ]; then
+              scope_args+=(--mangoapp)
+            fi
+            exec "$gamescope_bin" "''${scope_args[@]}" -- "''${cmd[@]}"
+          fi
+
+          if [ "$use_hud" -eq 1 ]; then
+            export MANGOHUD=1
+          fi
+          if [ -n "''${SteamAppId:-}" ] && [ -n "''${NIRI_SOCKET:-}" ]; then
+            exec steam-follow "''${cmd[@]}"
+          fi
+          exec "''${cmd[@]}"
+        '';
+      };
     in
     {
       home.sessionVariables.SDL_GAMECONTROLLERCONFIG = "050018dc491900000a0400001b010000,Xbox Wireless Controller,a:b0,b:b1,x:b2,y:b3,leftshoulder:b4,rightshoulder:b5,back:b6,start:b7,leftstick:b8,rightstick:b9,dpup:h0.1,dpdown:h0.4,dpleft:h0.8,dpright:h0.2,leftx:a0,lefty:a1,rightx:a3,righty:a4,lefttrigger:a2,righttrigger:a5,platform:Linux,";
@@ -101,6 +242,7 @@ in
         crosspipe
         dolphin-emu
         evtest
+        gameRun
         gameStatus
         steamFollow
         heroic
