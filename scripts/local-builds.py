@@ -16,7 +16,7 @@ EXPECTED_LOCAL_BUILDS = [
     (r"stb-unstable-", "nononix", "noctalia build input, rebuilt with the followed nixpkgs"),
     (
         (
-            r"(antigravity|codex-desktop|computer-use-linux|gemini-api|nectarlink|noctalia-mihomo-control|opencli|"
+            r"(alma|antigravity|codex-desktop|computer-use-linux|gemini-api|nectarlink|noctalia-mihomo-control|opencli|"
             r"pi|wiiu-downloader|wlroots-bridge|watchbound)(-[a-z0-9-]+?)?-\d"
         ),
         "nononix",
@@ -34,7 +34,7 @@ EXPECTED_LOCAL_BUILDS = [
         "font/theme packages from pkgs/ that only unpack files",
     ),
     (
-        r"(nvidia-x11|nvidia-settings|obsidian|steam-unwrapped|zoom|unrar|vista-fonts(-chs)?|zen-beta-bin-unwrapped)-",
+        r"(antigravity-cli|claude-code|nvidia-x11|nvidia-settings|obsidian|steam-unwrapped|zoom|unrar|vista-fonts(-chs)?|zen-beta-bin-unwrapped)-",
         "local",
         "unfree or flake-only binaries: Hydra does not build them and they must not go to the public nononix",
     ),

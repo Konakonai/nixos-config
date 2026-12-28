@@ -104,6 +104,7 @@ in
   xdg.mimeApps = {
     enable = true;
     defaultApplications = {
+      "x-scheme-handler/alma" = "alma.desktop";
       "x-scheme-handler/antigravity" = "antigravity.desktop";
       "x-scheme-handler/http" = "zen-beta.desktop";
       "x-scheme-handler/https" = "zen-beta.desktop";

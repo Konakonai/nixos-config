@@ -40,6 +40,9 @@ class LocalBuildsTest(unittest.TestCase):
     def test_allowlist_covers_known_variants(self):
         names = [
             "nvidia-x11-620.85.02",
+            "alma-0.4.3173",
+            "antigravity-cli-1.6.2",
+            "claude-code-2.1.358",
             "noctalia-5.8.0",
             "noctalia-mihomo-control-0.2.1",
             "claude-desktop-extra-19.9903.1",

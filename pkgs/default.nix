@@ -5,6 +5,7 @@
 }:
 
 {
+  alma = pkgs.callPackage ./alma.nix { };
   antigravity = pkgs.callPackage ./antigravity.nix { };
   celluloid-gl = pkgs.symlinkJoin {
     name = "${pkgs.celluloid.name}-gl";

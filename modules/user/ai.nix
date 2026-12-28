@@ -8,6 +8,7 @@
 
 let
   inherit (pkgs.lilya)
+    alma
     antigravity
     codex-desktop
     computer-use-linux
@@ -117,14 +118,19 @@ in
 
   home-manager.users.${hostProfile.user.userName} = {
     home.packages = [
+      alma
       antigravity
+      pkgs.antigravity-cli
+      pkgs.claude-code
       claude-cu-desk
       claude-cu-run
       claude-desktop
+      pkgs.codex
       codex-desktop
       computer-use-linux
       gemini-api
       google-colab-cli
+      pkgs.herdr-core
       opencli
       swaySandbox
       wlroots-bridge

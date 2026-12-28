@@ -60,6 +60,8 @@ probe_json() {
   fi
 }
 
+probe_github_release alma yetone/alma-releases </dev/null &
+probe_pids+=("$!")
 probe_github_release wiiu-downloader Xpl0itU/WiiUDownloader </dev/null &
 probe_pids+=("$!")
 probe_github_release genryumin ButTaiwan/genryu-font </dev/null &
@@ -92,6 +94,7 @@ probe_pids=()
 
 current_versions="$(
   nix eval --json --apply 'p: {
+    "alma" = p.alma.version;
     "wiiu-downloader" = p.wiiu-downloader.version;
     "genryumin" = p.genryumin.version;
     "gemini-api" = p.gemini-api.version;
@@ -118,7 +121,7 @@ maybe_nix_update() {
   fi
 }
 
-for pkg in wiiu-downloader genryumin gemini-api google-colab-cli opencli; do
+for pkg in alma wiiu-downloader genryumin gemini-api google-colab-cli opencli; do
   maybe_nix_update "$pkg"
 done
 

@@ -146,6 +146,7 @@ sys.exit(int(os.environ.get("TEST_FLATPAK_RC", "0")))
 
     def _base_versions(self):
         return {
+            "alma": "0.4.3173",
             "wiiu-downloader": "3.2",
             "genryumin": "2.100",
             "gemini-api": "0.6.0",
@@ -157,6 +158,7 @@ sys.exit(int(os.environ.get("TEST_FLATPAK_RC", "0")))
 
     def _base_network(self, overrides=None):
         redirects = {
+            "https://github.com/yetone/alma-releases/releases/latest": "https://github.com/yetone/alma-releases/releases/tag/v0.4.3173",
             "https://github.com/Xpl0itU/WiiUDownloader/releases/latest": "https://github.com/Xpl0itU/WiiUDownloader/releases/tag/v3.2",
             "https://github.com/ButTaiwan/genryu-font/releases/latest": "https://github.com/ButTaiwan/genryu-font/releases/tag/v2.100",
             "https://github.com/google-gemini/gemini-api-cli/releases/latest": "https://github.com/google-gemini/gemini-api-cli/releases/tag/v0.6.0",

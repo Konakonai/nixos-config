@@ -100,7 +100,9 @@
 
       legacyPackages.x86_64-linux = {
         prefetchTargets = [
+          packages.x86_64-linux.alma
           packages.x86_64-linux.antigravity
+          localPkgs.antigravity-cli
           packages.x86_64-linux.codex-desktop
           packages.x86_64-linux.wiiu-downloader
           inputs.claude-desktop.packages.x86_64-linux.claude-desktop
@@ -112,6 +114,7 @@
             hmPkgs = sysCfg.home-manager.users.${hostProfile.user.userName}.home.packages;
             byPrefix = prefix: nixpkgs.lib.filter (p: nixpkgs.lib.hasPrefix prefix (p.name or "")) hmPkgs;
             targets = nixpkgs.lib.flatten [
+              (byPrefix "alma-")
               (byPrefix "antigravity-")
               (byPrefix "claude-desktop-")
               (byPrefix "codex-desktop-")
