@@ -65,6 +65,28 @@ let
       mkdir -p "$out/share/wayland-sessions"
       ln -s ${desktopFile} "$out/share/wayland-sessions/niri.desktop"
     '';
+
+  sddmThemeName = "catppuccin-latte-lavender";
+  sddmThemePackage =
+    (pkgs.catppuccin-sddm.override {
+      flavor = "latte";
+      accent = "lavender";
+      font = lilyaTheme.fonts.sans;
+      fontSize = toString lilyaTheme.fonts.size;
+    }).overrideAttrs
+      (old: {
+        postInstall = (old.postInstall or "") + ''
+          themeDir="$out/share/sddm/themes/${sddmThemeName}"
+          for component in UserField PasswordField LoginPanel PowerButton RebootButton SleepButton SessionPanel; do
+            substituteInPlace "$themeDir/Components/$component.qml" \
+              --replace-fail 'radius: 3' 'radius: Math.round(height * 0.4)'
+          done
+          substituteInPlace "$themeDir/Components/LoginPanel.qml" \
+            --replace-fail 'radius: 5' 'radius: Math.round(inputHeight * 0.5)'
+          substituteInPlace "$themeDir/Components/SessionPanel.qml" \
+            --replace-fail 'radius: 5.4' 'radius: Math.round(inputHeight * 0.5)'
+        '';
+      });
 in
 {
   programs.niri = {
@@ -74,7 +96,11 @@ in
 
   systemd.user.services.niri-flake-polkit.enable = false;
 
-  environment.systemPackages = [ niriGpuProbe ];
+  environment.systemPackages = [
+    niriGpuProbe
+    pkgs.catppuccin-cursors.frappeLavender
+    sddmThemePackage
+  ];
 
   systemd.user.units."niri.service" = {
     overrideStrategy = "asDropin";
@@ -95,6 +121,8 @@ in
     sddm = {
       enable = true;
       enableHidpi = true;
+      theme = sddmThemeName;
+      extraPackages = [ pkgs.kdePackages.qtsvg ];
       wayland = {
         enable = true;
         compositor = "kwin";
