@@ -120,6 +120,8 @@ in
     lfs.enable = true;
 
     settings = {
+      user.name = "Konakonai";
+      user.email = "215785833+Konakonai@users.noreply.github.com";
       init.defaultBranch = "main";
       core.autocrlf = "input";
       pull.rebase = true;
