@@ -5,6 +5,7 @@
   fetchurl,
   autoPatchelfHook,
   dpkg,
+  makeWrapper,
   wrapGAppsHook3,
 }:
 
@@ -56,6 +57,7 @@ stdenv.mkDerivation {
   nativeBuildInputs = [
     autoPatchelfHook
     dpkg
+    makeWrapper
     wrapGAppsHook3
   ];
 
@@ -69,6 +71,7 @@ stdenv.mkDerivation {
 
   dontConfigure = true;
   dontBuild = true;
+  dontWrapGApps = true;
 
   installPhase = ''
     runHook preInstall
@@ -81,9 +84,11 @@ stdenv.mkDerivation {
     cp -r usr/share "$out/share"
 
     substituteInPlace "$out/share/applications/alma.desktop" \
-      --replace-fail "Exec=/opt/alma/alma %U" "Exec=$out/bin/alma %U"
+      --replace-fail "Exec=/opt/alma/alma %U" "Exec=$out/bin/alma-desktop %U"
 
-    ln -s "$out/opt/alma/alma" "$out/bin/alma"
+    ln -s "$out/opt/alma/alma" "$out/bin/alma-desktop"
+    makeWrapper "$out/opt/alma/alma-server/resources/bun/bun" "$out/bin/alma" \
+      --add-flags "$out/opt/alma/alma-server/resources/cli/alma"
 
     runHook postInstall
   '';
@@ -95,6 +100,10 @@ stdenv.mkDerivation {
       --set GTK_USE_PORTAL 1
       --set ALMA_FA6_NO_CLI 1
     )
+  '';
+
+  postFixup = ''
+    wrapGApp "$out/bin/alma-desktop"
   '';
 
   meta = {
